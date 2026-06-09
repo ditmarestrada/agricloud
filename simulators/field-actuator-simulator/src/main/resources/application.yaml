@@ -1,0 +1,29 @@
+spring:
+  application:
+    name: field-actuator-simulator
+
+mqtt:
+  broker:
+    url: ${MQTT_BROKER_URL:tcp://localhost:1883}
+    client-id: field-actuator-simulator-${TENANT_ID:tenant-demo-01}-${FINCA_ID:finca-01}-${DEVICE_ID:BOMBA-01}
+    username: ${MQTT_USERNAME:}
+    password: ${MQTT_PASSWORD:}
+
+simulator:
+  tenant-id: ${TENANT_ID:tenant-demo-01}
+  finca-id: ${FINCA_ID:finca-01}
+  parcela-id: ${PARCELA_ID:parcela-01}
+  device-id: ${DEVICE_ID:BOMBA-01}
+  # Probabilidad de fallo simulado (0.0 - 1.0)
+  failure-probability: ${FAILURE_PROBABILITY:0.05}
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info
+
+logging:
+  level:
+    es.upv.ditmar: DEBUG
+    org.springframework.integration.mqtt: INFO

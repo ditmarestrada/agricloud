@@ -1,0 +1,42 @@
+server:
+  port: 9081
+
+spring:
+  application:
+    name: edge-ingestion
+  datasource:
+    url: jdbc:postgresql://${DB_HOST:localhost}:${DB_PORT:5433}/${DB_NAME:agricloud_edge}
+    username: ${DB_USER:tsedgeuser}
+    password: ${DB_PASSWORD:changeme}
+    driver-class-name: org.postgresql.Driver
+  jpa:
+    hibernate:
+      ddl-auto: update
+    show-sql: false
+    properties:
+      hibernate:
+        dialect: org.hibernate.dialect.PostgreSQLDialect
+
+mqtt:
+  broker:
+    url: ${MQTT_BROKER_URL:tcp://localhost:1883}
+    client-id: edge-ingestion-${random.uuid}
+    username: ${MQTT_USERNAME:}
+    password: ${MQTT_PASSWORD:}
+  topics:
+    sensor: /field/#
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,metrics
+  endpoint:
+    health:
+      show-details: always
+      
+logging:
+  level:
+    es.upv.ditmar: DEBUG
+    org.springframework.integration.mqtt: INFO
+    org.hibernate.SQL: DEBUG

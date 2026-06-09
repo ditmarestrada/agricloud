@@ -1,0 +1,55 @@
+server:
+  port: 9083
+
+spring:
+  application:
+    name: edge-sync
+  datasource:
+    url: jdbc:postgresql://${DB_HOST:localhost}:${DB_PORT:5433}/${DB_NAME:agricloud_edge}
+    username: ${DB_USER:tsedgeuser}
+    password: ${DB_PASSWORD:changeme}
+    driver-class-name: org.postgresql.Driver
+  jpa:
+    hibernate:
+      ddl-auto: update
+    show-sql: false
+    properties:
+      hibernate:
+        dialect: org.hibernate.dialect.PostgreSQLDialect
+
+mqtt:
+  broker:
+    local:
+      url: ${MQTT_LOCAL_BROKER_URL:tcp://localhost:1883}
+      client-id: edge-sync-local-${random.uuid}
+      username: ${MQTT_LOCAL_USERNAME:}
+      password: ${MQTT_LOCAL_PASSWORD:}
+    cloud:
+      url: ${MQTT_CLOUD_BROKER_URL:tcp://localhost:1884}
+      client-id: edge-sync-cloud-${random.uuid}
+      username: ${MQTT_CLOUD_USERNAME:}
+      password: ${MQTT_CLOUD_PASSWORD:}
+  topics:
+    alerts: /edge/{tenantId}/alerts/critical
+    aggregates: /edge/{tenantId}/aggregates/hourly
+    summary: /edge/{tenantId}/summary/daily
+    ota-update: /cloud/{tenantId}/model/update
+    ota-deploy: /cloud/{tenantId}/model/deploy
+
+sync:
+  interval-seconds: ${SYNC_INTERVAL_SECONDS:3600}
+  retry-attempts: ${SYNC_RETRY_ATTEMPTS:3}
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info
+  endpoint:
+    health:
+      show-details: always
+
+logging:
+  level:
+    es.upv.ditmar: DEBUG
+    org.springframework.integration.mqtt: INFO
