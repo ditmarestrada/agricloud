@@ -1,0 +1,9 @@
+# ConfigMap para edge-ai — completar en Fase 3/4
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: edge-ai-config
+  namespace: agricloud-edge
+data:
+  SPRING_PROFILES_ACTIVE: "edge"
+  # Completar variables en Fase correspondiente

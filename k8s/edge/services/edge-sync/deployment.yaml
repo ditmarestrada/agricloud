@@ -1,0 +1,24 @@
+# Edge Sync — sincronización selectiva con cloud, OTA de modelos
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: edge-sync
+  namespace: agricloud-edge
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: edge-sync
+  template:
+    metadata:
+      labels:
+        app: edge-sync
+    spec:
+      containers:
+        - name: edge-sync
+          image: ghcr.io/tu-usuario-github/agricloud/edge-sync:latest
+          ports:
+            - containerPort: 9083
+          envFrom:
+            - configMapRef:
+                name: edge-sync-config

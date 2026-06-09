@@ -1,0 +1,24 @@
+# Edge AI — inferencia TFLite autónoma, decisión de riego, agregados
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: edge-ai
+  namespace: agricloud-edge
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: edge-ai
+  template:
+    metadata:
+      labels:
+        app: edge-ai
+    spec:
+      containers:
+        - name: edge-ai
+          image: ghcr.io/tu-usuario-github/agricloud/edge-ai:latest
+          ports:
+            - containerPort: 9082
+          envFrom:
+            - configMapRef:
+                name: edge-ai-config

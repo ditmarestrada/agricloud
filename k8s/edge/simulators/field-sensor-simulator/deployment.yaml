@@ -1,0 +1,22 @@
+# Field Sensor Simulator — publica lecturas MQTT cada 30s con escenarios predefinidos
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: field-sensor-simulator
+  namespace: agricloud-edge
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: field-sensor-simulator
+  template:
+    metadata:
+      labels:
+        app: field-sensor-simulator
+    spec:
+      containers:
+        - name: field-sensor-simulator
+          image: ghcr.io/tu-usuario-github/agricloud/field-sensor-simulator:latest
+          envFrom:
+            - configMapRef:
+                name: field-sensor-simulator-config

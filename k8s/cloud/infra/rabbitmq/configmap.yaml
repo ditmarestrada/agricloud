@@ -1,0 +1,65 @@
+# Definición de exchanges y colas de RabbitMQ
+# Montado como definitions.json — RabbitMQ lo carga al arrancar
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: rabbitmq-definitions
+  namespace: agricloud-infra
+data:
+  definitions.json: |
+    {
+      "exchanges": [
+        {
+          "name": "telemetry.exchange",
+          "type": "topic",
+          "durable": true,
+          "comment": "Telemetry Service publica lecturas de sensores aquí"
+        },
+        {
+          "name": "alert.exchange",
+          "type": "topic",
+          "durable": true,
+          "comment": "Alert Service publica alertas generadas aquí"
+        },
+        {
+          "name": "model.exchange",
+          "type": "fanout",
+          "durable": true,
+          "comment": "AI Model Service notifica nuevas versiones de modelo OTA"
+        }
+      ],
+      "queues": [
+        {
+          "name": "alert.evaluation.queue",
+          "durable": true,
+          "comment": "Alert Service consume lecturas para evaluar umbrales"
+        },
+        {
+          "name": "telemetry.storage.queue",
+          "durable": true,
+          "comment": "Telemetry Service almacena lecturas en TimescaleDB"
+        },
+        {
+          "name": "model.distribution.queue",
+          "durable": true,
+          "comment": "Edge Sync Service recibe notificaciones OTA de nuevos modelos"
+        }
+      ],
+      "bindings": [
+        {
+          "source": "telemetry.exchange",
+          "destination": "alert.evaluation.queue",
+          "routing_key": "sensor.#"
+        },
+        {
+          "source": "telemetry.exchange",
+          "destination": "telemetry.storage.queue",
+          "routing_key": "sensor.#"
+        },
+        {
+          "source": "model.exchange",
+          "destination": "model.distribution.queue",
+          "routing_key": "#"
+        }
+      ]
+    }

@@ -1,0 +1,21 @@
+# Angular frontend servido por NGINX dentro del pod
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: frontend
+  namespace: agricloud
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: frontend
+  template:
+    metadata:
+      labels:
+        app: frontend
+    spec:
+      containers:
+        - name: frontend
+          image: ghcr.io/tu-usuario-github/agricloud/frontend:latest
+          ports:
+            - containerPort: 80

@@ -1,0 +1,31 @@
+# Telemetry Service — recepción y almacenamiento de telemetría
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: telemetry-service
+  namespace: agricloud
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: telemetry-service
+  template:
+    metadata:
+      labels:
+        app: telemetry-service
+    spec:
+      serviceAccountName: agricloud-sa
+      containers:
+        - name: telemetry-service
+          image: ghcr.io/tu-usuario-github/agricloud/telemetry-service:latest
+          ports:
+            - containerPort: 8084
+          envFrom:
+            - configMapRef:
+                name: telemetry-service-config
+          readinessProbe:
+            httpGet:
+              path: /actuator/health
+              port: 8084
+            initialDelaySeconds: 30
+            periodSeconds: 10

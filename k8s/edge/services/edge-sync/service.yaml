@@ -1,0 +1,12 @@
+apiVersion: v1
+kind: Service
+metadata:
+  name: edge-sync
+  namespace: agricloud-edge
+spec:
+  selector:
+    app: edge-sync
+  ports:
+    - port: 9083
+      targetPort: 9083
+  type: ClusterIP

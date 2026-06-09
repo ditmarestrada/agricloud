@@ -1,0 +1,31 @@
+# Farm Service — fincas, parcelas y gemelo digital
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: farm-service
+  namespace: agricloud
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: farm-service
+  template:
+    metadata:
+      labels:
+        app: farm-service
+    spec:
+      serviceAccountName: agricloud-sa
+      containers:
+        - name: farm-service
+          image: ghcr.io/tu-usuario-github/agricloud/farm-service:latest
+          ports:
+            - containerPort: 8082
+          envFrom:
+            - configMapRef:
+                name: farm-service-config
+          readinessProbe:
+            httpGet:
+              path: /actuator/health
+              port: 8082
+            initialDelaySeconds: 30
+            periodSeconds: 10

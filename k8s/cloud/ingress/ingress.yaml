@@ -1,0 +1,28 @@
+# Ingress — rutas: /* → frontend, /api/* → api-gateway
+# Completar host con dominio real
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: agricloud-ingress
+  namespace: agricloud
+  annotations:
+    nginx.ingress.kubernetes.io/rewrite-target: /
+spec:
+  rules:
+    - host: agricloud.tudominio.com   # Cambiar por dominio real
+      http:
+        paths:
+          - path: /api
+            pathType: Prefix
+            backend:
+              service:
+                name: api-gateway
+                port:
+                  number: 8080
+          - path: /
+            pathType: Prefix
+            backend:
+              service:
+                name: frontend
+                port:
+                  number: 80

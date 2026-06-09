@@ -1,0 +1,11 @@
+# Namespaces del entorno cloud
+# kubectl apply -f k8s/cloud/namespace.yaml
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: agricloud-infra
+---
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: agricloud

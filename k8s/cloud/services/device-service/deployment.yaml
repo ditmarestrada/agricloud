@@ -1,0 +1,31 @@
+# Device Service — ciclo de vida de dispositivos IoT
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: device-service
+  namespace: agricloud
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: device-service
+  template:
+    metadata:
+      labels:
+        app: device-service
+    spec:
+      serviceAccountName: agricloud-sa
+      containers:
+        - name: device-service
+          image: ghcr.io/tu-usuario-github/agricloud/device-service:latest
+          ports:
+            - containerPort: 8083
+          envFrom:
+            - configMapRef:
+                name: device-service-config
+          readinessProbe:
+            httpGet:
+              path: /actuator/health
+              port: 8083
+            initialDelaySeconds: 30
+            periodSeconds: 10

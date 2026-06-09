@@ -1,0 +1,31 @@
+# Alert Service — evaluación de umbrales y notificaciones
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: alert-service
+  namespace: agricloud
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: alert-service
+  template:
+    metadata:
+      labels:
+        app: alert-service
+    spec:
+      serviceAccountName: agricloud-sa
+      containers:
+        - name: alert-service
+          image: ghcr.io/tu-usuario-github/agricloud/alert-service:latest
+          ports:
+            - containerPort: 8085
+          envFrom:
+            - configMapRef:
+                name: alert-service-config
+          readinessProbe:
+            httpGet:
+              path: /actuator/health
+              port: 8085
+            initialDelaySeconds: 30
+            periodSeconds: 10

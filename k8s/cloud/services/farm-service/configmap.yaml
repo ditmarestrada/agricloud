@@ -1,0 +1,9 @@
+# ConfigMap para farm-service — completar variables en cada fase
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: farm-service-config
+  namespace: agricloud
+data:
+  SPRING_PROFILES_ACTIVE: "prod"
+  # Completar en Fase 2

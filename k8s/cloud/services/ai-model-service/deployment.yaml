@@ -1,0 +1,31 @@
+# AI Model Service — versionado y distribución OTA de modelos TFLite
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: ai-model-service
+  namespace: agricloud
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: ai-model-service
+  template:
+    metadata:
+      labels:
+        app: ai-model-service
+    spec:
+      serviceAccountName: agricloud-sa
+      containers:
+        - name: ai-model-service
+          image: ghcr.io/tu-usuario-github/agricloud/ai-model-service:latest
+          ports:
+            - containerPort: 8086
+          envFrom:
+            - configMapRef:
+                name: ai-model-service-config
+          readinessProbe:
+            httpGet:
+              path: /actuator/health
+              port: 8086
+            initialDelaySeconds: 30
+            periodSeconds: 10

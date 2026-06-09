@@ -1,0 +1,9 @@
+# ConfigMap para edge-ingestion — completar en Fase 3/4
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: edge-ingestion-config
+  namespace: agricloud-edge
+data:
+  SPRING_PROFILES_ACTIVE: "edge"
+  # Completar variables en Fase correspondiente

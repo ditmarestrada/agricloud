@@ -1,0 +1,12 @@
+# ConfigMap para field-actuator-simulator
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: field-actuator-simulator-config
+  namespace: agricloud-edge
+data:
+  MQTT_BROKER_URL: "tcp://mosquitto.agricloud-edge-infra.svc.cluster.local:1883"
+  PUBLISH_INTERVAL_SECONDS: "30"
+  TENANT_ID: "tenant-demo-01"
+  FINCA_ID: "finca-01"
+  PARCELA_ID: "parcela-01"

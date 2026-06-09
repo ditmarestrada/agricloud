@@ -1,0 +1,9 @@
+# ConfigMap para auth-service — completar variables en cada fase
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: auth-service-config
+  namespace: agricloud
+data:
+  SPRING_PROFILES_ACTIVE: "prod"
+  # Completar en Fase 2

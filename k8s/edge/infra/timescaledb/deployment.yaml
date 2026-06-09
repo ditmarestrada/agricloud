@@ -1,0 +1,31 @@
+# TimescaleDB local — almacenamiento edge (lecturas brutas + buffer store-and-forward)
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: timescaledb-edge
+  namespace: agricloud-edge-infra
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: timescaledb-edge
+  template:
+    metadata:
+      labels:
+        app: timescaledb-edge
+    spec:
+      containers:
+        - name: timescaledb-edge
+          image: timescale/timescaledb-ha:pg16
+          ports:
+            - containerPort: 5432
+          envFrom:
+            - secretRef:
+                name: timescaledb-edge-secret
+          volumeMounts:
+            - name: timescaledb-edge-data
+              mountPath: /var/lib/postgresql/data
+      volumes:
+        - name: timescaledb-edge-data
+          persistentVolumeClaim:
+            claimName: timescaledb-edge-pvc

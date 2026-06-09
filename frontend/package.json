@@ -1,0 +1,21 @@
+{
+  "name": "agricloud-frontend",
+  "version": "1.0.0",
+  "scripts": {
+    "start": "ng serve",
+    "build": "ng build",
+    "build:prod": "ng build --configuration production"
+  },
+  "dependencies": {
+    "@angular/core": "^17.0.0",
+    "@angular/material": "^17.0.0",
+    "leaflet": "^1.9.4",
+    "chart.js": "^4.4.0",
+    "rxjs": "^7.8.0"
+  },
+  "devDependencies": {
+    "@angular/cli": "^17.0.0",
+    "@angular/compiler-cli": "^17.0.0",
+    "typescript": "^5.2.0"
+  }
+}

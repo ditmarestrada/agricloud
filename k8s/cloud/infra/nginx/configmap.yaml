@@ -1,0 +1,14 @@
+# nginx.conf — completar con dominio real y rutas SSL
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: nginx-config
+  namespace: agricloud-infra
+data:
+  nginx.conf: |
+    # Configurar con dominio real y certificado Let's Encrypt
+    server {
+      listen 80;
+      server_name _;
+      # Completar en Fase 1
+    }

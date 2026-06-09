@@ -1,0 +1,9 @@
+# ConfigMap para alert-service — completar variables en cada fase
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: alert-service-config
+  namespace: agricloud
+data:
+  SPRING_PROFILES_ACTIVE: "prod"
+  # Completar en Fase 2
