@@ -5,8 +5,59 @@ spring:
   application:
     name: telemetry-service
 
+  datasource:
+    url: jdbc:postgresql://${DB_HOST:localhost}:${DB_PORT:5433}/${DB_NAME:agricloud_telemetry}
+    username: ${DB_USER:postgres}
+    password: ${DB_PASSWORD:postgres}
+    driver-class-name: org.postgresql.Driver
+
+  jpa:
+    hibernate:
+      ddl-auto: update
+    show-sql: false
+    properties:
+      hibernate:
+        dialect: org.hibernate.dialect.PostgreSQLDialect
+        format_sql: true
+
+  rabbitmq:
+    host: ${RABBITMQ_HOST:localhost}
+    port: ${RABBITMQ_PORT:5672}
+    username: ${RABBITMQ_USER:guest}
+    password: ${RABBITMQ_PASSWORD:guest}
+    virtual-host: /
+
+mqtt:
+  broker:
+    url: ${MQTT_BROKER_URL:tcp://localhost:1883}
+    client-id: telemetry-service-${random.uuid}
+    username: ${MQTT_USERNAME:}
+    password: ${MQTT_PASSWORD:}
+  topics:
+    alerts: edge/+/alerts
+    hourly:  edge/+/hourly
+    daily:   edge/+/daily
+
+rabbitmq:
+  exchange: telemetry.exchange
+  routing-key:
+    alert: telemetry.alert
+    hourly: telemetry.hourly
+    daily: telemetry.daily
+
+tenant:
+  header: X-Tenant-ID
+  
 management:
   endpoints:
     web:
       exposure:
-        include: health,info
+        include: health,info,metrics
+  endpoint:
+    health:
+      show-details: always
+
+logging:
+  level:
+    es.upv.ditmar: DEBUG
+    org.springframework.integration.mqtt: INFO

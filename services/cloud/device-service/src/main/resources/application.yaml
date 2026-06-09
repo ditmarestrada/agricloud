@@ -4,9 +4,33 @@ server:
 spring:
   application:
     name: device-service
+  datasource:
+    url: jdbc:postgresql://${DB_HOST:localhost}:${DB_PORT:5432}/${DB_NAME:agricloud_device}
+    username: ${DB_USER:agriuser}
+    password: ${DB_PASSWORD:changeme}
+    driver-class-name: org.postgresql.Driver
+  jpa:
+    hibernate:
+      ddl-auto: update
+    show-sql: false
+    properties:
+      hibernate:
+        dialect: org.hibernate.spatial.dialect.postgis.PostgisPG10Dialect
+        format_sql: true
+
+tenant:
+  header: X-Tenant-ID
 
 management:
   endpoints:
     web:
       exposure:
         include: health,info
+  endpoint:
+    health:
+      show-details: always
+      
+logging:
+  level:
+    es.upv.ditmar: DEBUG
+    org.hibernate.spatial: INFO
