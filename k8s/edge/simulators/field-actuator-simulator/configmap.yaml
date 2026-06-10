@@ -10,3 +10,5 @@ data:
   TENANT_ID: "tenant-demo-01"
   FINCA_ID: "finca-01"
   PARCELA_ID: "parcela-01"
+  DEVICE_ID: "BOMBA-01"
+  ACTIVE_SCENARIO: "NORMAL"

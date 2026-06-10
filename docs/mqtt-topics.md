@@ -2,10 +2,10 @@
 
 ## Campo → Edge (Mosquitto local)
 ```
-/field/{tenantId}/{fincaId}/{parcelaId}/sensor/soil_moisture
-/field/{tenantId}/{fincaId}/{parcelaId}/sensor/temperature
-/field/{tenantId}/{fincaId}/{parcelaId}/sensor/humidity_air
-/field/{tenantId}/{fincaId}/{parcelaId}/sensor/rainfall
+/field/{tenantId}/{fincaId}/{parcelaId}/sensor/{deviceId}/soil_moisture
+/field/{tenantId}/{fincaId}/{parcelaId}/sensor/{deviceId}/temperature
+/field/{tenantId}/{fincaId}/{parcelaId}/sensor/{deviceId}/humidity_air
+/field/{tenantId}/{fincaId}/{parcelaId}/sensor/{deviceId}/rainfall
 ```
 
 ## Edge → Actuadores
