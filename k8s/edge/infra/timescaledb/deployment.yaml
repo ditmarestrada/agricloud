@@ -16,7 +16,7 @@ spec:
     spec:
       containers:
         - name: timescaledb-edge
-          image: timescale/timescaledb-ha:pg16
+          image: timescale/timescaledb:latest-pg16
           ports:
             - containerPort: 5432
           envFrom:

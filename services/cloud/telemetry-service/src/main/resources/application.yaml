@@ -7,8 +7,8 @@ spring:
 
   datasource:
     url: jdbc:postgresql://${DB_HOST:localhost}:${DB_PORT:5433}/${DB_NAME:agricloud_telemetry}
-    username: ${DB_USER:postgres}
-    password: ${DB_PASSWORD:postgres}
+    username: ${DB_USER:agri_ts_user}
+    password: ${DB_PASSWORD:TimescaleDB2024!}
     driver-class-name: org.postgresql.Driver
 
   jpa:
