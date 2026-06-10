@@ -5,7 +5,7 @@ spring:
 mqtt:
   broker:
     url: ${MQTT_BROKER_URL:tcp://localhost:1883}
-    client-id: field-actuator-simulator-${TENANT_ID:tenant-demo-01}-${FINCA_ID:finca-01}-${DEVICE_ID:BOMBA-01}
+    client-id: field-actuator-simulator-${TENANT_ID:tenant-demo-01}-${FINCA_ID:finca-01}-${PARCELA_ID:parcela-01}-${DEVICE_ID:BOMBA-01}
     username: ${MQTT_USERNAME:}
     password: ${MQTT_PASSWORD:}
 
