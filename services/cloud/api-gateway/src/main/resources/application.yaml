@@ -40,7 +40,7 @@ spring:
               - Path=/api/models/**
 
 jwt:
-  secret: ${JWT_SECRET:mySecretKeyForDevelopmentOnly1234567890}
+  secret: ${JWT_SECRET:changeme_min32chars_random_string}
 
 management:
   endpoints:
