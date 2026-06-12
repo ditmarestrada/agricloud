@@ -62,11 +62,17 @@
 			<groupId>org.springframework.boot</groupId>
 			<artifactId>spring-boot-starter-validation</artifactId>
 		</dependency>
-		<!-- PostGIS para geometrías geoespaciales -->
-		<dependency>
-			<groupId>org.hibernate.orm</groupId>
-			<artifactId>hibernate-spatial</artifactId>
-		</dependency>
+		<!-- Hibernate Spatial — soporte PostGIS integrado en Hibernate 6, no requiere dialect explícito -->
+        <dependency>
+            <groupId>org.hibernate.orm</groupId>
+            <artifactId>hibernate-spatial</artifactId>
+        </dependency>
+        <!-- ULID — IDs ordenables por tiempo, mejor rendimiento de indexación que UUID -->
+        <dependency>
+            <groupId>com.github.f4b6a3</groupId>
+            <artifactId>ulid-creator</artifactId>
+            <version>5.2.3</version>
+        </dependency>
 	</dependencies>
 
 	<build>

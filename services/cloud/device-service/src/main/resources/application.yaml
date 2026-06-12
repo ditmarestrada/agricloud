@@ -15,8 +15,8 @@ spring:
     show-sql: false
     properties:
       hibernate:
-        dialect: org.hibernate.spatial.dialect.postgis.PostgisPG10Dialect
         format_sql: true
+        # Sin dialect explícito — Hibernate 6 + hibernate-spatial autodetecta PostgreSQL + PostGIS
 
 tenant:
   header: X-Tenant-ID
@@ -29,7 +29,7 @@ management:
   endpoint:
     health:
       show-details: always
-      
+
 logging:
   level:
     es.upv.ditmar: DEBUG
