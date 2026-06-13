@@ -302,7 +302,7 @@ las tablas escritas por Edge AI. No hace llamadas REST a Edge AI.
 
 ```java
 // Lee edge_alerts escritas por Edge AI
-EdgeAlertRepository.findBySyncEstadoOrderByTimestampAsc(SyncEstado.PENDIENTE)
+EdgeAlertRepository.findBySyncEstadoOrderByOccurredAtAsc(SyncEstado.PENDIENTE)
 
 // Lee hourly_aggregates escritas por Edge AI
 HourlyAggregateRepository.findBySyncEstadoOrderByHoraAsc(SyncEstado.PENDIENTE)
@@ -327,9 +327,9 @@ Estado actual de conectividad y sincronización.
 ```json
 {
   "cloudConectado": true,
-  "ultimaSyncAlert": "2026-06-01T10:00:00",
-  "ultimaSyncHourly": "2026-06-01T09:00:00",
-  "ultimaSyncDaily": "2026-06-01T00:05:00",
+  "ultimaSyncAlert": "2026-06-01T10:00:00Z",
+  "ultimaSyncHourly": "2026-06-01T09:00:00Z",
+  "ultimaSyncDaily": "2026-06-01T00:05:00Z",
   "pendientesAlert": 0,
   "pendientesHourly": 2,
   "pendientesDaily": 0,

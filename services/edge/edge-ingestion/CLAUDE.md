@@ -102,11 +102,11 @@ public class SensorReading {
     @Column(nullable = false)
     private String unidad; // % | °C | mm
 
-    @Column(name = "timestamp", nullable = false)
-    private Instant timestamp; // timestamp de la lectura en campo
+    @Column(name = "occurred_at", nullable = false)
+    private Instant occurredAt; // momento de la lectura en campo (UTC)
 
-    @Column(name = "ingested_at", nullable = false)
-    private Instant ingestedAt; // timestamp de ingesta en el edge
+    @Column(name = "created_at", nullable = false)
+    private Instant createdAt; // momento de ingesta en el edge (UTC)
 
     @Enumerated(EnumType.STRING)
     @Column(name = "sync_estado", nullable = false)
@@ -117,7 +117,10 @@ public class SensorReading {
         if (this.id == null) {
             this.id = UlidCreator.getUlid().toString();
         }
-        this.ingestedAt = Instant.now();
+        this.createdAt = Instant.now();
+        if (this.occurredAt == null) {
+            this.occurredAt = this.createdAt;
+        }
         this.syncEstado = SyncEstado.PENDIENTE;
     }
 }
@@ -149,7 +152,7 @@ field/{tenantId}/{fincaId}/{parcelaId}/sensor/{deviceId}/{tipoSensor}
 Ejemplo:
 ```
 field/tenant-01/finca-01/parcela-01/sensor/SENSOR-01/soil_moisture
-Payload: {"valor": 35.2, "unidad": "%", "timestamp": "2026-06-01T10:00:00"}
+Payload: {"valor": 35.2, "unidad": "%", "occurredAt": "2026-06-01T10:00:00Z"}
 ```
 
 Suscripción wildcard:
@@ -172,7 +175,7 @@ Payload publicado:
   "tipoSensor": "HUMEDAD_SUELO",
   "valor": 35.2,
   "unidad": "%",
-  "timestamp": "2026-06-01T10:00:00"
+  "occurredAt": "2026-06-01T10:00:00Z"
 }
 ```
 
@@ -264,7 +267,7 @@ Estadísticas de ingesta.
 {
   "totalLecturas": 1250,
   "pendientesSincronizacion": 45,
-  "ultimaLectura": "2026-06-01T10:00:00",
+  "ultimaLectura": "2026-06-01T10:00:00Z",
   "lecturasPorTipo": {
     "HUMEDAD_SUELO": 320,
     "TEMPERATURA": 320,
@@ -339,9 +342,9 @@ public MessageHandler mqttOutboundHandler(MqttPahoClientFactory factory) {
 3. **Evento interno tras persistencia** — `InternalEventPublisher` solo publica si `IngestionService.ingest()` completó con éxito
 4. **Sin leading slash en tópicos** — Mosquitto no usa `/` inicial; los tópicos empiezan directamente con `field/` y `edge/`
 5. **ULID** — generado en `@PrePersist`, nunca `@GeneratedValue`
-6. **TimescaleDB hypertable** — `sensor_readings` particionada por `timestamp`; ejecutar tras primer arranque:
+6. **TimescaleDB hypertable** — `sensor_readings` particionada por `created_at`; ejecutar tras primer arranque:
 ```sql
-SELECT create_hypertable('sensor_readings', 'timestamp');
+SELECT create_hypertable('sensor_readings', 'created_at');
 ```
 7. **Retención** — lecturas con `syncEstado=SINCRONIZADO` pueden eliminarse tras 7 días para no saturar el disco edge
 

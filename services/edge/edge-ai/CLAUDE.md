@@ -94,7 +94,7 @@ Payload:
 {
   "accion": "RIEGO_ON",
   "duracionMinutos": 25,
-  "timestamp": "2026-06-01T10:00:00"
+  "occurredAt": "2026-06-01T10:00:00Z"
 }
 ```
 
@@ -111,7 +111,7 @@ Payload:
   "tipoSensor": "HUMEDAD_SUELO",
   "valor": 12.3,
   "decision": "CRITICO",
-  "timestamp": "2026-06-01T10:00:00"
+  "occurredAt": "2026-06-01T10:00:00Z"
 }
 ```
 
@@ -151,8 +151,8 @@ public class EdgeAlert {
     @Column(name = "accion_tomada")
     private String accionTomada; // RIEGO_ON | NOTIFICACION
 
-    @Column(name = "timestamp", nullable = false)
-    private Instant timestamp;
+    @Column(name = "occurred_at", nullable = false)
+    private Instant occurredAt; // momento de la lectura en campo (UTC)
 
     @Enumerated(EnumType.STRING)
     @Column(name = "sync_estado", nullable = false)
@@ -188,8 +188,8 @@ public class HourlyAggregate {
     @Column(name = "tipo_sensor", nullable = false)
     private TipoSensor tipoSensor;
 
-    @Column(name = "hora", nullable = false)
-    private Instant hora; // truncada a la hora exacta
+    @Column(name = "period_start", nullable = false)
+    private Instant periodStart; // truncada a la hora exacta
 
     @Column(name = "valor_medio", nullable = false)
     private Double valorMedio;
@@ -233,8 +233,8 @@ public class DailySummary {
     @Column(name = "parcela_id", nullable = false)
     private String parcelaId;
 
-    @Column(name = "fecha", nullable = false)
-    private LocalDate fecha;
+    @Column(name = "dat_start", nullable = false)
+    private Instant dayStart;
 
     @Column(name = "humedad_media")
     private Double humedadMedia;
@@ -360,7 +360,7 @@ Por cada parcela en el acumulador:
             min   = accumulator.getMin(),
             max   = accumulator.getMax(),
             count = accumulator.getCount(),
-            hora  = Instant.now().truncatedTo(ChronoUnit.HOURS)
+            periodStart  = Instant.now().truncatedTo(ChronoUnit.HOURS)
         )
         hourlyAggregateRepository.save(aggregate)
         accumulator.reset()  ← limpia para la siguiente hora
@@ -368,13 +368,13 @@ Por cada parcela en el acumulador:
 @Scheduled cada día a las 23:55 (DailySummaryScheduler):
         ↓
 Por cada parcela:
-    Lee hourly_aggregates WHERE fecha = hoy
+    Lee hourly_aggregates WHERE dayStart = hoy
     Calcula:
         humedadMedia       = AVG de todos los hourly de humedad
         temperaturaMedia   = AVG de todos los hourly de temperatura
         lecturasRecibidas  = SUM de numLecturas
-        alertasCriticas    = COUNT de edge_alerts WHERE fecha = hoy
-        riegosEjecutados   = COUNT de IrrigationDecision WHERE fecha = hoy
+        alertasCriticas    = COUNT de edge_alerts WHERE dayStart = hoy
+        riegosEjecutados   = COUNT de IrrigationDecision WHERE dayStart = hoy
     DailySummary guardado en BD (syncEstado=PENDIENTE)
 ```
 
