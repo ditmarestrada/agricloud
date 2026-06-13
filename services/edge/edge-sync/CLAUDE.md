@@ -3,10 +3,13 @@
 ## Descripción
 
 Puente entre la capa edge y la capa cloud.
-Monitoriza la conectividad y sincroniza datos de forma selectiva:
-alertas críticas en tiempo real, agregados horarios cada hora y
-resúmenes diarios una vez al día. También recibe notificaciones OTA
-de nuevos modelos TFLite y los descarga del cloud.
+Monitoriza la conectividad y sincroniza datos de forma selectiva e inteligente.
+También gestiona la recepción y despliegue de modelos TFLite via OTA.
+
+**Tres canales de sincronización:**
+- **Tiempo real** — alertas críticas via MQTT interno → EMQX cloud inmediatamente
+- **Horario** — agregados estadísticos cada hora desde TimescaleDB → EMQX cloud
+- **Diario** — resúmenes diarios cada día desde TimescaleDB → EMQX cloud
 
 **Puerto:** 9083
 **Paquete base:** `es.upv.ditmar.agricloud.edge.sync`
@@ -40,7 +43,7 @@ de nuevos modelos TFLite y los descarga del cloud.
         <artifactId>lombok</artifactId>
         <optional>true</optional>
     </dependency>
-    <!-- MQTT para sincronización con EMQX cloud y recepción OTA -->
+    <!-- MQTT — dos conexiones: Mosquitto local + EMQX cloud -->
     <dependency>
         <groupId>org.springframework.integration</groupId>
         <artifactId>spring-integration-mqtt</artifactId>
@@ -61,6 +64,32 @@ de nuevos modelos TFLite y los descarga del cloud.
 
 ---
 
+## Tópicos MQTT
+
+### Suscrito en Mosquitto local (alertas críticas desde Edge AI):
+```
+edge/internal/{tenantId}/{parcelaId}/alert/critical
+```
+Wildcard:
+```
+edge/internal/+/+/alert/critical
+```
+
+### Publica en EMQX cloud:
+```
+/edge/{tenantId}/alerts/critical       ← alertas en tiempo real
+/edge/{tenantId}/aggregates/hourly     ← cada hora
+/edge/{tenantId}/summary/daily         ← cada día
+```
+
+### Suscrito en EMQX cloud (OTA):
+```
+/cloud/{tenantId}/model/update         ← notificación nueva versión TFLite
+/cloud/{tenantId}/model/deploy         ← despliegue forzado
+```
+
+---
+
 ## Modelo de Datos
 
 ### Entidad: SyncLog
@@ -75,7 +104,7 @@ public class SyncLog {
 
     @Enumerated(EnumType.STRING)
     @Column(name = "tipo_sync", nullable = false)
-    private TipoSync tipoSync; // ALERT | HOURLY | DAILY | OTA
+    private TipoSync tipoSync; // ALERT | HOURLY | DAILY | OTA | CONNECTIVITY
 
     @Enumerated(EnumType.STRING)
     @Column(name = "estado", nullable = false)
@@ -87,18 +116,24 @@ public class SyncLog {
     @Column(name = "error_mensaje")
     private String errorMensaje;
 
+    @Column(name = "reintentos")
+    private Integer reintentos = 0;
+
     @Column(name = "started_at", nullable = false)
-    private LocalDateTime startedAt;
+    private Instant startedAt;
 
     @Column(name = "finished_at")
-    private LocalDateTime finishedAt;
+    private Instant finishedAt;
+
+    @Column(name = "detalle")
+    private String detalle; // info adicional: versión OTA, rango temporal, etc.
 
     @PrePersist
     public void prePersist() {
         if (this.id == null) {
             this.id = UlidCreator.getUlid().toString();
         }
-        this.startedAt = LocalDateTime.now();
+        this.startedAt = Instant.now();
         this.estado = SyncLogEstado.INICIADO;
     }
 }
@@ -107,64 +142,179 @@ public class SyncLog {
 ### Enums
 
 ```java
-public enum TipoSync { ALERT, HOURLY, DAILY, OTA }
-public enum SyncLogEstado { INICIADO, COMPLETADO, FALLIDO }
+public enum TipoSync {
+    ALERT,        // sincronización de alerta crítica
+    HOURLY,       // sincronización de agregado horario
+    DAILY,        // sincronización de resumen diario
+    OTA,          // actualización de modelo TFLite
+    CONNECTIVITY  // cambio de estado online/offline
+}
+
+public enum SyncLogEstado {
+    INICIADO, COMPLETADO, FALLIDO
+}
 ```
 
 ---
 
-## Estructura de Paquetes
+## Flujo Canal Tiempo Real (Alertas Críticas)
 
 ```
-es.upv.ditmar.agricloud.edge.sync/
-├── EdgeSyncApplication.java
-├── config/
-│   ├── MqttLocalConfig.java        — canal MQTT Mosquitto local (publicar alertas)
-│   └── MqttCloudConfig.java        — canal MQTT EMQX cloud (suscribirse a OTA)
-├── connectivity/
-│   └── ConnectivityMonitor.java    — hilo que verifica conectividad con EMQX cloud cada 30s
-├── sync/
-│   ├── AlertSyncChannel.java       — envía alertas críticas a /edge/{tenantId}/alerts/critical
-│   ├── HourlySyncChannel.java      — envía agregados horarios a /edge/{tenantId}/aggregates/hourly
-│   └── DailySyncChannel.java       — envía resúmenes diarios a /edge/{tenantId}/summary/daily
-├── ota/
-│   ├── OtaListener.java            — escucha /cloud/{tenantId}/model/update en EMQX cloud
-│   ├── OtaDownloader.java          — descarga el modelo .tflite via HTTP del ai-model-service
-│   └── ModelDeployer.java          — guarda el modelo en disco y notifica a edge-ai para recargarlo
-├── scheduler/
-│   ├── HourlySyncScheduler.java    — @Scheduled cada hora
-│   └── DailySyncScheduler.java     — @Scheduled cada día a las 00:05
-├── controller/
-│   └── EdgeSyncController.java     — endpoints /api/edge/sync/**
-├── service/
-│   └── SyncOrchestrator.java       — coordina el proceso de sincronización completo
-├── repository/
-│   └── SyncLogRepository.java
-├── model/
-│   ├── SyncLog.java
-│   ├── TipoSync.java
-│   └── SyncLogEstado.java
-└── dto/
-    ├── SyncStatusResponse.java     — estado actual de conectividad y última sincronización
-    └── OtaNotification.java        — payload recibido en /cloud/{tenantId}/model/update
+Edge AI publica en Mosquitto:
+edge/internal/{tenantId}/{parcelaId}/alert/critical
+        ↓
+AlertSyncListener.onMessage() (Edge Sync suscrito)
+        ↓
+¿Edge Sync está online?
+├── SÍ →
+│   PublishToCloudService.publishAlert(payload)
+│   → publica en EMQX: /edge/{tenantId}/alerts/critical
+│   → EdgeAlert.syncEstado = SINCRONIZADO
+│   → SyncLog guardado (COMPLETADO)
+│
+└── NO → modo offline
+    EdgeAlert ya está en BD con syncEstado=PENDIENTE
+    (lo guardó Edge AI antes de publicar el MQTT)
+    Se sincronizará al reconectarse (ver flujo recuperación)
 ```
 
 ---
 
-## Tópicos MQTT
+## Flujo Recuperación Offline
 
-### Publica en Mosquitto local → EMQX cloud:
 ```
-/edge/{tenantId}/alerts/critical      ← alertas en tiempo real
-/edge/{tenantId}/aggregates/hourly    ← cada hora
-/edge/{tenantId}/summary/daily        ← cada día
+ConnectivityMonitor detecta reconexión
+        ↓
+SyncOrchestrator.syncPendientes()
+        ↓
+1. Lee edge_alerts WHERE syncEstado=PENDIENTE
+   → publica en EMQX en orden cronológico
+   → marca SINCRONIZADO
+
+2. Lee hourly_aggregates WHERE syncEstado=PENDIENTE
+   → publica en EMQX
+   → marca SINCRONIZADO
+
+3. Lee daily_summaries WHERE syncEstado=PENDIENTE
+   → publica en EMQX
+   → marca SINCRONIZADO
+
+SyncLog guardado con tipo CONNECTIVITY y detalle:
+"Reconexión tras X minutos offline. Sincronizados: N alertas, M agregados"
 ```
 
-### Suscrito en EMQX cloud:
+---
+
+## Flujo Canal Horario
+
 ```
-/cloud/{tenantId}/model/update        ← notificación OTA nuevo modelo
-/cloud/{tenantId}/model/deploy        ← despliegue forzado
+@Scheduled cada hora (HourlySyncScheduler):
+        ↓
+¿online?
+├── SÍ →
+│   Lee hourly_aggregates WHERE syncEstado=PENDIENTE
+│   → publica en EMQX: /edge/{tenantId}/aggregates/hourly
+│   → marca SINCRONIZADO
+│   → SyncLog guardado (COMPLETADO)
+│
+└── NO → los agregados quedan PENDIENTE en BD
+          se sincronizan al reconectarse
 ```
+
+---
+
+## Flujo Canal Diario
+
+```
+@Scheduled cada día a las 00:05 (DailySyncScheduler):
+        ↓
+¿online?
+├── SÍ →
+│   Lee daily_summaries WHERE syncEstado=PENDIENTE
+│   → publica en EMQX: /edge/{tenantId}/summary/daily
+│   → marca SINCRONIZADO
+│   → SyncLog guardado (COMPLETADO)
+│
+└── NO → resúmenes quedan PENDIENTE en BD
+          se sincronizan al reconectarse
+```
+
+---
+
+## Flujo OTA (Actualización Modelo TFLite)
+
+```
+OtaListener recibe en EMQX /cloud/{tenantId}/model/update:
+{
+  "modelId": "ulid",
+  "version": "v1.1.0",
+  "downloadUrl": "http://api-gateway/api/models/{id}/download",
+  "checksum": "sha256:abc123..."
+}
+        ↓
+OtaDownloader.download(downloadUrl)
+→ descarga archivo .tflite via HTTP
+        ↓
+¿checksum SHA-256 válido?
+├── NO →
+│   SyncLog (FALLIDO, detalle: "checksum inválido")
+│   Mantiene modelo anterior activo
+│   Reintenta en próxima notificación
+│
+└── SÍ →
+    ModelDeployer.deploy(archivo, version)
+    → guarda en /models/irrigation-{version}.tflite
+    → llama Edge AI: POST /api/edge/ai/model/reload
+    → SyncLog (COMPLETADO, detalle: "v_anterior → v1.1.0")
+```
+
+---
+
+## Vigilancia de Conectividad
+
+```java
+// ConnectivityMonitor — @Scheduled cada 30 segundos
+@Scheduled(fixedDelay = 30000)
+public void checkConnectivity() {
+    boolean ahora = mqttCloudClient.isConnected();
+
+    if (ahora != estadoAnterior) {
+        if (ahora) {
+            // Reconexión detectada
+            syncLogService.logConectividad("ONLINE", duracionOffline);
+            syncOrchestrator.syncPendientes(); // sincroniza todo lo acumulado
+        } else {
+            // Pérdida detectada
+            inicioOffline = Instant.now();
+            syncLogService.logConectividad("OFFLINE", null);
+        }
+        estadoAnterior = ahora;
+    }
+}
+```
+
+---
+
+## Repositorios que lee Edge Sync
+
+Edge Sync lee directamente de TimescaleDB local (misma BD `agricloud_edge`)
+las tablas escritas por Edge AI. No hace llamadas REST a Edge AI.
+
+```java
+// Lee edge_alerts escritas por Edge AI
+EdgeAlertRepository.findBySyncEstadoOrderByTimestampAsc(SyncEstado.PENDIENTE)
+
+// Lee hourly_aggregates escritas por Edge AI
+HourlyAggregateRepository.findBySyncEstadoOrderByHoraAsc(SyncEstado.PENDIENTE)
+
+// Lee daily_summaries escritas por Edge AI
+DailySummaryRepository.findBySyncEstadoOrderByFechaAsc(SyncEstado.PENDIENTE)
+```
+
+**Nota:** Edge Sync importa las entidades JPA `EdgeAlert`, `HourlyAggregate` y
+`DailySummary` definidas en Edge AI. En el monorepo comparten el mismo módulo
+de modelos edge o se duplican — para el TFM se duplican por simplicidad,
+manteniendo cada servicio autónomo.
 
 ---
 
@@ -190,7 +340,8 @@ Estado actual de conectividad y sincronización.
 ---
 
 ### POST /api/edge/sync/force
-Fuerza una sincronización inmediata de todos los tipos pendientes.
+Fuerza sincronización inmediata de todos los pendientes.
+Útil para debugging o tras recuperación manual.
 
 **Response 200:**
 ```json
@@ -212,71 +363,60 @@ Historial de sincronizaciones.
 
 ---
 
-## Flujo de Sincronización
+## Estructura de Paquetes
 
 ```
-ConnectivityMonitor (cada 30s)
-├── ¿EMQX cloud accesible? → NO → modo offline, acumular en BD
-└── SÍ → modo online
-
-AlertSyncChannel (tiempo real, cuando hay alertas críticas nuevas)
-    ↓
-Consulta edge-ingestion: GET /api/edge/readings/pending (tipo ALERT)
-    ↓
-Publica en EMQX: /edge/{tenantId}/alerts/critical
-    ↓
-Marca como SINCRONIZADO en edge-ingestion
-
-HourlySyncScheduler (@Scheduled cada hora)
-    ↓
-Consulta edge-ai: GET /api/edge/ai/aggregates/hourly (pendientes)
-    ↓
-Publica en EMQX: /edge/{tenantId}/aggregates/hourly
-    ↓
-Marca como SINCRONIZADO
-
-DailySyncScheduler (@Scheduled cada día 00:05)
-    ↓
-Consulta edge-ai: GET /api/edge/ai/summaries/daily (pendientes)
-    ↓
-Publica en EMQX: /edge/{tenantId}/summary/daily
-    ↓
-Marca como SINCRONIZADO
-```
-
----
-
-## Flujo OTA
-
-```
-OtaListener recibe en /cloud/{tenantId}/model/update:
-{
-  "modelId": "ulid",
-  "version": "v1.1.0",
-  "downloadUrl": "http://api-gateway/api/models/{id}/download",
-  "checksum": "sha256:abc123..."
-}
-        ↓
-OtaDownloader.download(downloadUrl)
-        ↓
-Verificar checksum SHA-256
-        ↓
-ModelDeployer.deploy(archivo, version)
-├── Guarda en /models/irrigation-{version}.tflite
-└── Llama a edge-ai: POST /api/edge/ai/model/reload
-        ↓
-Nuevo modelo activo en edge-ai
+es.upv.ditmar.agricloud.edge.sync/
+├── EdgeSyncApplication.java
+├── config/
+│   ├── MqttLocalConfig.java            — canal MQTT Mosquitto local (suscripción alertas internas)
+│   └── MqttCloudConfig.java            — canal MQTT EMQX cloud (publicación + suscripción OTA)
+├── connectivity/
+│   └── ConnectivityMonitor.java        — @Scheduled cada 30s, detecta online/offline, dispara sync
+├── sync/
+│   ├── SyncOrchestrator.java           — coordina syncPendientes() al reconectarse
+│   ├── AlertSyncListener.java          — suscrito a Mosquitto interno, reenvía alertas al cloud
+│   ├── HourlySyncScheduler.java        — @Scheduled cada hora, lee hourly_aggregates PENDIENTE
+│   ├── DailySyncScheduler.java         — @Scheduled 00:05, lee daily_summaries PENDIENTE
+│   └── PublishToCloudService.java      — publica mensajes en EMQX cloud via Spring Integration
+├── ota/
+│   ├── OtaListener.java                — suscrito a EMQX /cloud/{tenantId}/model/update
+│   ├── OtaDownloader.java              — descarga .tflite via HTTP + verifica checksum SHA-256
+│   └── ModelDeployer.java              — guarda en disco + llama POST /api/edge/ai/model/reload
+├── controller/
+│   └── EdgeSyncController.java         — endpoints /api/edge/sync/**
+├── service/
+│   └── SyncLogService.java             — crea y actualiza SyncLog en BD
+├── repository/
+│   ├── SyncLogRepository.java
+│   ├── EdgeAlertRepository.java        — lee edge_alerts PENDIENTE (escritas por Edge AI)
+│   ├── HourlyAggregateRepository.java  — lee hourly_aggregates PENDIENTE (escritas por Edge AI)
+│   └── DailySummaryRepository.java     — lee daily_summaries PENDIENTE (escritas por Edge AI)
+├── model/
+│   ├── SyncLog.java
+│   ├── TipoSync.java
+│   ├── SyncLogEstado.java
+│   ├── EdgeAlert.java                  — copia de la entidad de Edge AI (misma tabla BD)
+│   ├── HourlyAggregate.java            — copia de la entidad de Edge AI (misma tabla BD)
+│   └── DailySummary.java               — copia de la entidad de Edge AI (misma tabla BD)
+└── dto/
+    ├── SyncStatusResponse.java
+    ├── ForceSyncResponse.java
+    └── OtaNotification.java            — payload recibido en /cloud/{tenantId}/model/update
 ```
 
 ---
 
 ## Reglas de Negocio
 
-1. **Resiliente a desconexiones** — acumula datos en BD cuando no hay conexión, sincroniza cuando se recupera
-2. **Dos conexiones MQTT** — una a Mosquitto local y otra a EMQX cloud, independientes
-3. **Verificación de checksum** — el modelo OTA se verifica con SHA-256 antes de desplegarse
-4. **Sincronización selectiva** — alertas en tiempo real, agregados horarios, resúmenes diarios
-5. **ULID** — todos los IDs generados con `UlidCreator.getUlid().toString()` via `@PrePersist`
+1. **Dos conexiones MQTT independientes** — Mosquitto local y EMQX cloud son clientes Paho separados con sus propios `client-id`
+2. **Resiliente a desconexiones** — todos los datos a sincronizar tienen `syncEstado=PENDIENTE` en BD; al reconectarse se envían en orden cronológico
+3. **Alertas con doble garantía** — MQTT interno para tiempo real + BD para recuperación offline; nunca se pierde una alerta
+4. **Verificación OTA obligatoria** — checksum SHA-256 verificado antes de desplegar; fallo = mantiene modelo anterior
+5. **No llama REST a Edge AI para datos** — lee directamente de TimescaleDB local (misma BD compartida)
+6. **Sí llama REST a Edge AI para OTA** — `POST /api/edge/ai/model/reload` tras desplegar nuevo modelo
+7. **SyncLog en cada operación** — toda sincronización exitosa o fallida queda registrada con duración y detalle
+8. **ULID** — generado en `@PrePersist`, nunca `@GeneratedValue`
 
 ---
 
@@ -310,20 +450,31 @@ mqtt:
       username: ${MQTT_LOCAL_USERNAME:}
       password: ${MQTT_LOCAL_PASSWORD:}
     cloud:
-      url: ${MQTT_CLOUD_BROKER_URL:tcp://localhost:1884}
+      url: ${MQTT_CLOUD_BROKER_URL:tcp://emqx-cloud:1883}
       client-id: edge-sync-cloud-${random.uuid}
       username: ${MQTT_CLOUD_USERNAME:}
       password: ${MQTT_CLOUD_PASSWORD:}
   topics:
-    alerts: /edge/{tenantId}/alerts/critical
-    aggregates: /edge/{tenantId}/aggregates/hourly
-    summary: /edge/{tenantId}/summary/daily
-    ota-update: /cloud/{tenantId}/model/update
-    ota-deploy: /cloud/{tenantId}/model/deploy
+    local:
+      alert-input: edge/internal/+/+/alert/critical
+    cloud:
+      alert-output: /edge/{tenantId}/alerts/critical
+      hourly-output: /edge/{tenantId}/aggregates/hourly
+      daily-output: /edge/{tenantId}/summary/daily
+      ota-update: /cloud/+/model/update
+      ota-deploy: /cloud/+/model/deploy
+
+connectivity:
+  check-interval-ms: ${CONNECTIVITY_CHECK_MS:30000}
 
 sync:
-  interval-seconds: ${SYNC_INTERVAL_SECONDS:3600}
   retry-attempts: ${SYNC_RETRY_ATTEMPTS:3}
+  hourly-cron: "0 0 * * * *"    # cada hora en punto
+  daily-cron: "0 5 0 * * *"     # cada día a las 00:05
+
+ota:
+  models-path: ${OTA_MODELS_PATH:/models}
+  edge-ai-url: ${EDGE_AI_URL:http://localhost:9082}
 
 management:
   endpoints:

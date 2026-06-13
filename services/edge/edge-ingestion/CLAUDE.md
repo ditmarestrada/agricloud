@@ -3,10 +3,13 @@
 ## Descripción
 
 Primer punto de entrada de datos en la capa edge.
-Se suscribe a Mosquitto (MQTT local) y recibe todas las lecturas de sensores
-del campo. Valida, normaliza y almacena en TimescaleDB local.
+Se suscribe a Mosquitto (MQTT local) y recibe todas las lecturas individuales
+de sensores del campo. Valida, normaliza y almacena en TimescaleDB local.
 Implementa el patrón **store-and-forward** — guarda lecturas aunque no haya
 conectividad con el cloud.
+
+Tras persistir cada lectura, publica un evento MQTT interno para que
+Edge AI reaccione en tiempo real.
 
 **Puerto:** 9081
 **Paquete base:** `es.upv.ditmar.agricloud.edge.ingestion`
@@ -44,7 +47,7 @@ conectividad con el cloud.
         <artifactId>lombok</artifactId>
         <optional>true</optional>
     </dependency>
-    <!-- MQTT para suscripción a Mosquitto local -->
+    <!-- MQTT — suscripción a Mosquitto local (entrada) + publicación interna (salida) -->
     <dependency>
         <groupId>org.springframework.integration</groupId>
         <artifactId>spring-integration-mqtt</artifactId>
@@ -97,13 +100,13 @@ public class SensorReading {
     private Double valor;
 
     @Column(nullable = false)
-    private String unidad; // %, °C, mm
+    private String unidad; // % | °C | mm
 
     @Column(name = "timestamp", nullable = false)
-    private LocalDateTime timestamp; // timestamp de la lectura del sensor
+    private Instant timestamp; // timestamp de la lectura en campo
 
     @Column(name = "ingested_at", nullable = false)
-    private LocalDateTime ingestedAt; // timestamp de ingesta en el edge
+    private Instant ingestedAt; // timestamp de ingesta en el edge
 
     @Enumerated(EnumType.STRING)
     @Column(name = "sync_estado", nullable = false)
@@ -114,7 +117,7 @@ public class SensorReading {
         if (this.id == null) {
             this.id = UlidCreator.getUlid().toString();
         }
-        this.ingestedAt = LocalDateTime.now();
+        this.ingestedAt = Instant.now();
         this.syncEstado = SyncEstado.PENDIENTE;
     }
 }
@@ -135,30 +138,86 @@ public enum SyncEstado {
 
 ---
 
-## Tópico MQTT Suscrito
+## Tópicos MQTT
 
+### Suscrito (entrada — Mosquitto local):
 ```
-/field/#
+field/{tenantId}/{fincaId}/{parcelaId}/sensor/{deviceId}/{tipoSensor}
 ```
-
-Captura todas las lecturas de todos los sensores de todas las parcelas.
-El tópico completo tiene la forma:
-```
-/field/{tenantId}/{fincaId}/{parcelaId}/sensor/{deviceId}/{tipoSensor}
-```
+**Sin leading slash** — Mosquitto por defecto no usa `/` inicial.
 
 Ejemplo:
 ```
-/field/tenant-demo-01/finca-01/parcela-01/sensor/SENSOR-01/soil_moisture
+field/tenant-01/finca-01/parcela-01/sensor/SENSOR-01/soil_moisture
 Payload: {"valor": 35.2, "unidad": "%", "timestamp": "2026-06-01T10:00:00"}
 ```
+
+Suscripción wildcard:
+```
+field/#
+```
+
+### Publica (salida — Mosquitto interno hacia Edge AI):
+```
+edge/internal/{tenantId}/{parcelaId}/reading/new
+```
+
+Payload publicado:
+```json
+{
+  "tenantId": "tenant-01",
+  "fincaId": "finca-01",
+  "parcelaId": "parcela-01",
+  "deviceId": "SENSOR-01",
+  "tipoSensor": "HUMEDAD_SUELO",
+  "valor": 35.2,
+  "unidad": "%",
+  "timestamp": "2026-06-01T10:00:00"
+}
+```
+
+---
+
+## Flujo de Ingesta
+
+```
+Mosquitto → SensorReadingListener.onMessage()
+                ↓
+    Parsear tópico → extraer tenantId, fincaId, parcelaId, deviceId, tipoSensor
+                ↓
+    Parsear payload JSON → SensorReadingDto
+                ↓
+    ValidationService.validate() → ¿valor en rango?
+    ├── NO → loguear advertencia y descartar
+    └── SÍ →
+                ↓
+    IngestionService.ingest()
+    → Persistir SensorReading en TimescaleDB (syncEstado = PENDIENTE)
+                ↓
+    InternalEventPublisher.publish()
+    → Publica en Mosquitto: edge/internal/{tenantId}/{parcelaId}/reading/new
+```
+
+**Importante:** la publicación del evento interno ocurre **después** de persistir —
+garantiza que Edge AI nunca procesa una lectura que no está en BD.
+
+---
+
+## Rangos de Validación por Tipo de Sensor
+
+| TipoSensor | Mínimo | Máximo | Unidad |
+|---|---|---|---|
+| HUMEDAD_SUELO | 0.0 | 100.0 | % |
+| TEMPERATURA | -20.0 | 60.0 | °C |
+| HUMEDAD_AIRE | 0.0 | 100.0 | % |
+| LLUVIA | 0.0 | 500.0 | mm |
 
 ---
 
 ## Endpoints REST
 
 ### GET /api/edge/readings
-Lista lecturas almacenadas localmente con filtros.
+Lista lecturas almacenadas localmente.
 
 **Query params:**
 - `parcelaId` (opcional)
@@ -174,8 +233,8 @@ Lista lecturas almacenadas localmente con filtros.
 ---
 
 ### GET /api/edge/readings/pending
-Lista lecturas pendientes de sincronizar con el cloud.
-Usado por `edge-sync` para obtener datos a enviar.
+Lista lecturas pendientes de sincronizar.
+Usado por Edge Sync para obtener datos a enviar al cloud.
 
 **Response 200:** Lista de SensorReadingResponse
 
@@ -183,7 +242,7 @@ Usado por `edge-sync` para obtener datos a enviar.
 
 ### PUT /api/edge/readings/sync-batch
 Marca un lote de lecturas como sincronizadas.
-Llamado por `edge-sync` tras enviar al cloud.
+Llamado por Edge Sync tras enviar al cloud.
 
 **Request Body:**
 ```json
@@ -198,7 +257,7 @@ Llamado por `edge-sync` tras enviar al cloud.
 ---
 
 ### GET /api/edge/readings/stats
-Estadísticas de ingesta del edge.
+Estadísticas de ingesta.
 
 **Response 200:**
 ```json
@@ -223,73 +282,68 @@ Estadísticas de ingesta del edge.
 es.upv.ditmar.agricloud.edge.ingestion/
 ├── EdgeIngestionApplication.java
 ├── config/
-│   └── MqttIngestionConfig.java    — configura canal MQTT entrada (Mosquitto)
+│   └── MqttIngestionConfig.java        — dos canales MQTT: entrada (field/#) y salida (edge/internal/...)
 ├── mqtt/
-│   └── SensorReadingListener.java  — recibe mensajes MQTT, parsea y llama IngestionService
+│   ├── SensorReadingListener.java      — recibe mensajes MQTT entrada, parsea, llama IngestionService
+│   └── InternalEventPublisher.java     — publica evento individual a edge/internal/.../reading/new
 ├── controller/
-│   └── EdgeReadingController.java  — endpoints /api/edge/readings/**
+│   └── EdgeReadingController.java      — endpoints /api/edge/readings/**
 ├── service/
-│   ├── IngestionService.java       — valida y persiste lecturas en TimescaleDB
-│   └── ValidationService.java     — valida rangos de valores por tipo de sensor
+│   ├── IngestionService.java           — valida, persiste y dispara publicación evento interno
+│   └── ValidationService.java         — valida rangos de valores por tipo de sensor
 ├── repository/
-│   └── SensorReadingRepository.java — findBySyncEstado, findByParcelaId, markAsSynced
+│   └── SensorReadingRepository.java   — findBySyncEstado, findByParcelaId, markAsSynced
 ├── model/
 │   ├── SensorReading.java
 │   ├── TipoSensor.java
 │   └── SyncEstado.java
 └── dto/
-    ├── SensorReadingDto.java       — payload MQTT deserializado: valor, unidad, timestamp
-    ├── SensorReadingResponse.java  — respuesta REST completa
-    └── EdgeStatsResponse.java      — estadísticas de ingesta
+    ├── SensorReadingDto.java           — payload MQTT deserializado: valor, unidad, timestamp
+    ├── SensorReadingResponse.java      — respuesta REST completa
+    ├── InternalReadingEvent.java       — payload publicado al tópico interno
+    └── EdgeStatsResponse.java          — estadísticas de ingesta
 ```
 
 ---
 
-## Flujo de Ingesta
+## Configuración MQTT (MqttIngestionConfig)
 
+Requiere **dos canales MQTT** sobre el mismo broker Mosquitto local:
+- **Canal entrada** — `MqttPahoMessageDrivenChannelAdapter` suscrito a `field/#`
+- **Canal salida** — `MqttPahoMessageHandler` para publicar a `edge/internal/...`
+
+```java
+// Canal entrada
+@Bean
+public MessageProducerSupport mqttInboundAdapter(MqttPahoClientFactory factory) {
+    MqttPahoMessageDrivenChannelAdapter adapter =
+        new MqttPahoMessageDrivenChannelAdapter(clientId, factory, "field/#");
+    adapter.setOutputChannel(mqttInputChannel());
+    return adapter;
+}
+
+// Canal salida
+@Bean
+@ServiceActivator(inputChannel = "mqttOutputChannel")
+public MessageHandler mqttOutboundHandler(MqttPahoClientFactory factory) {
+    return new MqttPahoMessageHandler(clientId + "-pub", factory);
+}
 ```
-Mosquitto → SensorReadingListener.onMessage()
-                ↓
-    Parsear tópico → extraer tenantId, fincaId, parcelaId, deviceId, tipoSensor
-                ↓
-    Parsear payload JSON → SensorReadingDto
-                ↓
-    ValidationService.validate() → ¿valor en rango?
-    ├── NO → loguear y descartar
-    └── SÍ → IngestionService.ingest()
-                ↓
-    Persistir SensorReading en TimescaleDB (syncEstado = PENDIENTE)
-```
-
----
-
-## Rangos de Validación por Tipo de Sensor
-
-| TipoSensor | Mínimo | Máximo | Unidad |
-|---|---|---|---|
-| HUMEDAD_SUELO | 0.0 | 100.0 | % |
-| TEMPERATURA | -20.0 | 60.0 | °C |
-| HUMEDAD_AIRE | 0.0 | 100.0 | % |
-| LLUVIA | 0.0 | 500.0 | mm |
 
 ---
 
 ## Reglas de Negocio
 
 1. **Store-and-forward** — las lecturas se almacenan siempre, independientemente de la conectividad con el cloud
-2. **Validación de rangos** — lecturas fuera de rango se descartan con log de advertencia
-3. **ULID** — todos los IDs generados con `UlidCreator.getUlid().toString()` via `@PrePersist`
-4. **TimescaleDB hypertable** — `sensor_readings` debe crearse como hypertable particionada por `timestamp`
-5. **Retención** — las lecturas sincronizadas pueden eliminarse tras 7 días para no saturar el disco del edge
-
----
-
-## Nota TimescaleDB
-
-Crear la hypertable manualmente tras el primer arranque:
+2. **Validación de rangos** — lecturas fuera de rango se descartan con log de advertencia; nunca se persisten ni se propagan
+3. **Evento interno tras persistencia** — `InternalEventPublisher` solo publica si `IngestionService.ingest()` completó con éxito
+4. **Sin leading slash en tópicos** — Mosquitto no usa `/` inicial; los tópicos empiezan directamente con `field/` y `edge/`
+5. **ULID** — generado en `@PrePersist`, nunca `@GeneratedValue`
+6. **TimescaleDB hypertable** — `sensor_readings` particionada por `timestamp`; ejecutar tras primer arranque:
 ```sql
 SELECT create_hypertable('sensor_readings', 'timestamp');
 ```
+7. **Retención** — lecturas con `syncEstado=SINCRONIZADO` pueden eliminarse tras 7 días para no saturar el disco edge
 
 ---
 
@@ -314,6 +368,8 @@ spring:
     properties:
       hibernate:
         dialect: org.hibernate.dialect.PostgreSQLDialect
+        jdbc:
+          time_zone: UTC
 
 mqtt:
   broker:
@@ -322,7 +378,8 @@ mqtt:
     username: ${MQTT_USERNAME:}
     password: ${MQTT_PASSWORD:}
   topics:
-    sensor: /field/#
+    sensor-input: field/#
+    internal-output: edge/internal
 
 management:
   endpoints:
@@ -337,5 +394,4 @@ logging:
   level:
     es.upv.ditmar: DEBUG
     org.springframework.integration.mqtt: INFO
-    org.hibernate.SQL: DEBUG
 ```

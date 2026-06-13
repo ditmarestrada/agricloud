@@ -2,10 +2,15 @@
 
 ## Descripción
 
-Ejecuta inferencia TFLite de forma completamente autónoma sobre las lecturas
-almacenadas por `edge-ingestion`. Toma decisiones de riego sin depender
-de conectividad con el cloud. También calcula tendencias horarias e índices
-de salud diarios por parcela.
+Núcleo de inteligencia local del sistema edge.
+Opera de forma completamente autónoma sin necesidad de conectividad exterior.
+
+Tiene **dos responsabilidades claramente separadas**:
+
+1. **Tiempo real (event-driven)** — reacciona a cada lectura MQTT individual,
+   ejecuta TFLite y toma decisiones de riego
+2. **Periódico (scheduler)** — calcula agregados horarios desde un acumulador
+   en memoria y resúmenes diarios desde TimescaleDB
 
 **Puerto:** 9082
 **Paquete base:** `es.upv.ditmar.agricloud.edge.ai`
@@ -39,7 +44,7 @@ de salud diarios por parcela.
         <artifactId>lombok</artifactId>
         <optional>true</optional>
     </dependency>
-    <!-- MQTT para publicar comandos a actuadores -->
+    <!-- MQTT — suscripción a eventos internos + publicación comandos actuador y alertas -->
     <dependency>
         <groupId>org.springframework.integration</groupId>
         <artifactId>spring-integration-mqtt</artifactId>
@@ -55,7 +60,8 @@ de salud diarios por parcela.
         <artifactId>ulid-creator</artifactId>
         <version>5.2.3</version>
     </dependency>
-    <!-- TFLite — añadir en Fase 4 cuando esté disponible en Maven -->
+    <!-- TFLite — inferencia local de riego -->
+    <!-- Descomentar en Fase 4 cuando esté disponible en Maven Central -->
     <!-- <dependency>
         <groupId>com.google.ai.edge.litert</groupId>
         <artifactId>litert</artifactId>
@@ -66,14 +72,59 @@ de salud diarios por parcela.
 
 ---
 
+## Tópicos MQTT
+
+### Suscrito (entrada — Mosquitto interno desde Edge Ingestion):
+```
+edge/internal/{tenantId}/{parcelaId}/reading/new
+```
+Wildcard de suscripción:
+```
+edge/internal/#
+```
+
+### Publica (salida — Mosquitto):
+
+**Comando a actuador:**
+```
+field/{tenantId}/{fincaId}/{parcelaId}/actuator/{deviceId}/command
+```
+Payload:
+```json
+{
+  "accion": "RIEGO_ON",
+  "duracionMinutos": 25,
+  "timestamp": "2026-06-01T10:00:00"
+}
+```
+
+**Alerta crítica hacia Edge Sync:**
+```
+edge/internal/{tenantId}/{parcelaId}/alert/critical
+```
+Payload:
+```json
+{
+  "tenantId": "tenant-01",
+  "parcelaId": "parcela-01",
+  "deviceId": "SENSOR-01",
+  "tipoSensor": "HUMEDAD_SUELO",
+  "valor": 12.3,
+  "decision": "CRITICO",
+  "timestamp": "2026-06-01T10:00:00"
+}
+```
+
+---
+
 ## Modelo de Datos
 
-### Entidad: IrrigationDecision
+### Entidad: EdgeAlert
 
 ```java
 @Entity
-@Table(name = "irrigation_decisions")
-public class IrrigationDecision {
+@Table(name = "edge_alerts")
+public class EdgeAlert {
     @Id
     @Column(name = "id", updatable = false, nullable = false)
     private String id; // ULID
@@ -85,39 +136,34 @@ public class IrrigationDecision {
     private String parcelaId;
 
     @Column(name = "device_id", nullable = false)
-    private String deviceId; // actuador al que se envía el comando
+    private String deviceId;
 
-    @Column(name = "regar", nullable = false)
-    private Boolean regar;
+    @Enumerated(EnumType.STRING)
+    @Column(name = "tipo_sensor", nullable = false)
+    private TipoSensor tipoSensor;
 
-    @Column(name = "duracion_minutos")
-    private Integer duracionMinutos;
+    @Column(nullable = false)
+    private Double valor; // valor que disparó la alerta
 
-    @Column(name = "confianza", nullable = false)
-    private Double confianza; // score del modelo (0.0 - 1.0)
+    @Column(nullable = false)
+    private Double confianza; // score TFLite (0.0 - 1.0)
 
-    // Inputs usados para la inferencia
-    @Column(name = "humedad_suelo_input")
-    private Double humedadSueloInput;
+    @Column(name = "accion_tomada")
+    private String accionTomada; // RIEGO_ON | NOTIFICACION
 
-    @Column(name = "temperatura_input")
-    private Double temperaturaInput;
+    @Column(name = "timestamp", nullable = false)
+    private Instant timestamp;
 
-    @Column(name = "hora_dia_input")
-    private Double horaDiaInput;
-
-    @Column(name = "tendencia_humedad_input")
-    private Double tendenciaHumedadInput; // -1.0 bajando | 0.0 estable | 1.0 subiendo
-
-    @Column(name = "created_at", nullable = false)
-    private LocalDateTime createdAt;
+    @Enumerated(EnumType.STRING)
+    @Column(name = "sync_estado", nullable = false)
+    private SyncEstado syncEstado; // PENDIENTE | SINCRONIZADO
 
     @PrePersist
     public void prePersist() {
         if (this.id == null) {
             this.id = UlidCreator.getUlid().toString();
         }
-        this.createdAt = LocalDateTime.now();
+        this.syncEstado = SyncEstado.PENDIENTE;
     }
 }
 ```
@@ -143,7 +189,7 @@ public class HourlyAggregate {
     private TipoSensor tipoSensor;
 
     @Column(name = "hora", nullable = false)
-    private LocalDateTime hora; // truncada a la hora
+    private Instant hora; // truncada a la hora exacta
 
     @Column(name = "valor_medio", nullable = false)
     private Double valorMedio;
@@ -157,15 +203,8 @@ public class HourlyAggregate {
     @Column(name = "num_lecturas", nullable = false)
     private Integer numLecturas;
 
-    @Column(name = "tendencia")
-    private Double tendencia; // pendiente de regresión lineal
-
     @Enumerated(EnumType.STRING)
-    @Column(name = "direccion_tendencia")
-    private DireccionTendencia direccionTendencia; // RISING | STABLE | FALLING
-
     @Column(name = "sync_estado", nullable = false)
-    @Enumerated(EnumType.STRING)
     private SyncEstado syncEstado; // PENDIENTE | SINCRONIZADO
 
     @PrePersist
@@ -197,17 +236,11 @@ public class DailySummary {
     @Column(name = "fecha", nullable = false)
     private LocalDate fecha;
 
-    @Column(name = "health_index", nullable = false)
-    private Double healthIndex; // score 0-100
+    @Column(name = "humedad_media")
+    private Double humedadMedia;
 
-    @Column(name = "tiempo_humedad_normal_pct")
-    private Double tiempoHumedadNormalPct; // % del día en rango normal
-
-    @Column(name = "tiempo_temperatura_normal_pct")
-    private Double tiempoTemperaturaNormalPct;
-
-    @Column(name = "lecturas_esperadas")
-    private Integer lecturasEsperadas;
+    @Column(name = "temperatura_media")
+    private Double temperaturaMedia;
 
     @Column(name = "lecturas_recibidas")
     private Integer lecturasRecibidas;
@@ -218,8 +251,8 @@ public class DailySummary {
     @Column(name = "riegos_ejecutados")
     private Integer riegosEjecutados;
 
-    @Column(name = "sync_estado", nullable = false)
     @Enumerated(EnumType.STRING)
+    @Column(name = "sync_estado", nullable = false)
     private SyncEstado syncEstado; // PENDIENTE | SINCRONIZADO
 
     @PrePersist
@@ -235,69 +268,174 @@ public class DailySummary {
 ### Enums
 
 ```java
-public enum DireccionTendencia { RISING, STABLE, FALLING }
-public enum SyncEstado { PENDIENTE, SINCRONIZADO }
+public enum TipoSensor {
+    HUMEDAD_SUELO, TEMPERATURA, HUMEDAD_AIRE, LLUVIA
+}
+
+public enum DecisionRiego {
+    CRITICO,   // TFLite: riego urgente + alerta al cloud
+    REGAR,     // TFLite: riego normal
+    NO_REGAR   // TFLite: no actuar
+}
+
+public enum SyncEstado {
+    PENDIENTE, SINCRONIZADO
+}
 ```
 
 ---
 
-## Estructura de Paquetes
+## Acumulador en Memoria (ParcelaAccumulator)
+
+Clase que acumula estadísticas por parcela y tipo de sensor durante una hora.
+Almacenada en `ConcurrentHashMap` — accedida desde el thread MQTT y el thread scheduler.
+
+```java
+// Estructura del acumulador
+// Map<parcelaId, Map<TipoSensor, SensorAccumulator>>
+ConcurrentHashMap<String, Map<TipoSensor, SensorAccumulator>> acumulador;
+
+// SensorAccumulator:
+public class SensorAccumulator {
+    private double suma = 0.0;
+    private double min = Double.MAX_VALUE;
+    private double max = Double.MIN_VALUE;
+    private int count = 0;
+    private String tenantId;
+    private String parcelaId;
+
+    public synchronized void add(double valor) {
+        suma += valor;
+        min = Math.min(min, valor);
+        max = Math.max(max, valor);
+        count++;
+    }
+
+    public double getMedia() { return count > 0 ? suma / count : 0.0; }
+    public void reset() { suma = 0; min = Double.MAX_VALUE; max = Double.MIN_VALUE; count = 0; }
+}
+```
+
+**Nota:** `add()` es `synchronized` para thread-safety entre el thread MQTT y el scheduler.
+
+---
+
+## Flujo Tiempo Real (RESPONSABILIDAD 1)
 
 ```
-es.upv.ditmar.agricloud.edge.ai/
-├── EdgeAiApplication.java
-├── config/
-│   └── MqttAiConfig.java               — configura canal MQTT salida (comandos actuador)
-├── tflite/
-│   ├── TfliteModelLoader.java          — carga el modelo .tflite desde disco
-│   └── InferenceEngine.java            — ejecuta inferencia con el modelo cargado
-├── inference/
-│   └── IrrigationDecisionService.java  — orquesta inferencia: lee datos → llama TFLite → decide → guarda → publica
-├── aggregation/
-│   ├── TrendCalculator.java            — regresión lineal simple sobre serie de valores
-│   └── HealthIndexCalculator.java      — calcula score 0-100 de salud de la parcela
-├── mqtt/
-│   └── ActuatorCommandPublisher.java   — publica RIEGO_ON/OFF al tópico del actuador
-├── scheduler/
-│   ├── InferenceScheduler.java         — @Scheduled cada 5 min → ejecuta inferencia por parcela
-│   ├── HourlyAggregateScheduler.java   — @Scheduled cada hora → calcula HourlyAggregate
-│   └── DailySummaryScheduler.java      — @Scheduled cada día a las 23:55 → calcula DailySummary
-├── controller/
-│   └── EdgeAiController.java           — endpoints /api/edge/ai/**
-├── service/
-│   └── ModelManagementService.java     — gestiona la carga/recarga del modelo TFLite
-├── repository/
-│   ├── IrrigationDecisionRepository.java
-│   ├── HourlyAggregateRepository.java
-│   └── DailySummaryRepository.java
-├── model/
-│   ├── IrrigationDecision.java
-│   ├── HourlyAggregate.java
-│   ├── DailySummary.java
-│   ├── DireccionTendencia.java
-│   └── SyncEstado.java
-└── dto/
-    ├── IrrigationDecisionResponse.java
-    ├── HourlyAggregateResponse.java
-    ├── DailySummaryResponse.java
-    └── ModelStatusResponse.java        — versión del modelo activo, fecha de carga
+edge/internal/{tenantId}/{parcelaId}/reading/new
+        ↓
+InternalReadingListener.onMessage()
+        ↓
+1. Acumula en SensorAccumulator (memoria)
+
+2. InferenceEngine.run(lectura)
+   → TFLite ejecuta con la lectura individual
+   → output: DecisionRiego + confianza + duracionMinutos
+
+3. switch(decision):
+   CRITICO →
+       EdgeAlert guardado en BD (syncEstado=PENDIENTE)
+       ActuatorCommandPublisher.publish(RIEGO_ON, duracion)
+       AlertPublisher.publish(edge/internal/.../alert/critical)
+
+   REGAR →
+       ActuatorCommandPublisher.publish(RIEGO_ON, duracion)
+
+   NO_REGAR →
+       no action
+```
+
+---
+
+## Flujo Periódico (RESPONSABILIDAD 2)
+
+```
+@Scheduled cada hora (HourlyAggregateScheduler):
+        ↓
+Por cada parcela en el acumulador:
+    Por cada TipoSensor:
+        HourlyAggregate aggregate = new HourlyAggregate(
+            media = accumulator.getMedia(),
+            min   = accumulator.getMin(),
+            max   = accumulator.getMax(),
+            count = accumulator.getCount(),
+            hora  = Instant.now().truncatedTo(ChronoUnit.HOURS)
+        )
+        hourlyAggregateRepository.save(aggregate)
+        accumulator.reset()  ← limpia para la siguiente hora
+
+@Scheduled cada día a las 23:55 (DailySummaryScheduler):
+        ↓
+Por cada parcela:
+    Lee hourly_aggregates WHERE fecha = hoy
+    Calcula:
+        humedadMedia       = AVG de todos los hourly de humedad
+        temperaturaMedia   = AVG de todos los hourly de temperatura
+        lecturasRecibidas  = SUM de numLecturas
+        alertasCriticas    = COUNT de edge_alerts WHERE fecha = hoy
+        riegosEjecutados   = COUNT de IrrigationDecision WHERE fecha = hoy
+    DailySummary guardado en BD (syncEstado=PENDIENTE)
+```
+
+**Nota sobre health_index:** No se calcula en el edge. El cloud lo calcula
+cuando recibe el DailySummary — tiene acceso a los umbrales configurados
+en Device Service y más capacidad de cómputo.
+
+---
+
+## Flujo TFLite (Fase 4)
+
+```java
+// InferenceEngine.java
+public IrrigationResult run(double valor, TipoSensor tipoSensor) {
+    // Input tensor [1, 4]: valor actual del sensor recibido
+    // Los demás valores se rellenan con 0.0 si no están disponibles
+    float[][] input = {{
+        (float) valor,
+        (float) tipoSensor.ordinal(),  // codificación del tipo
+        (float) LocalTime.now().getHour(),
+        0.0f  // reservado para versiones futuras del modelo
+    }};
+
+    // Output tensor [1, 3]: probabilidades [CRITICO, REGAR, NO_REGAR]
+    float[][] output = new float[1][3];
+    interpreter.run(input, output);
+
+    // La clase con mayor probabilidad es la decisión
+    int maxIdx = argmax(output[0]);
+    DecisionRiego decision = DecisionRiego.values()[maxIdx];
+    double confianza = output[0][maxIdx];
+
+    return new IrrigationResult(decision, confianza, estimarDuracion(output));
+}
+```
+
+**Fallback antes de Fase 4:** Si TFLite no está disponible, `InferenceEngine`
+usa reglas heurísticas simples:
+```java
+if (tipoSensor == HUMEDAD_SUELO && valor < 20.0) return CRITICO;
+if (tipoSensor == HUMEDAD_SUELO && valor < 35.0) return REGAR;
+return NO_REGAR;
 ```
 
 ---
 
 ## Endpoints REST
 
-### GET /api/edge/ai/decisions
-Lista decisiones de riego recientes.
+### GET /api/edge/ai/alerts
+Lista alertas críticas con filtros.
 
-**Query params:** `parcelaId`, `desde`, `hasta`, `page`, `size`
+**Query params:** `parcelaId`, `syncEstado`, `desde`, `hasta`, `page`, `size`
 
-**Response 200:** Página de IrrigationDecisionResponse
+**Response 200:** Página de EdgeAlertResponse
 
 ---
 
 ### GET /api/edge/ai/aggregates/hourly
 Lista agregados horarios pendientes de sincronizar.
+
+**Query params:** `parcelaId`, `syncEstado`
 
 **Response 200:** Lista de HourlyAggregateResponse
 
@@ -305,6 +443,8 @@ Lista agregados horarios pendientes de sincronizar.
 
 ### GET /api/edge/ai/summaries/daily
 Lista resúmenes diarios pendientes de sincronizar.
+
+**Query params:** `parcelaId`, `syncEstado`
 
 **Response 200:** Lista de DailySummaryResponse
 
@@ -319,90 +459,78 @@ Estado del modelo TFLite cargado.
   "version": "v1.0.0",
   "filePath": "/models/irrigation-v1.tflite",
   "loadedAt": "2026-06-01T10:00:00",
-  "inferenceCount": 1250
+  "inferenceCount": 1250,
+  "fallbackActivo": false
 }
 ```
 
 ---
 
 ### POST /api/edge/ai/model/reload
-Recarga el modelo TFLite desde disco (tras una actualización OTA).
+Recarga el modelo TFLite desde disco tras una actualización OTA.
+Llamado por Edge Sync después de desplegar un nuevo modelo.
 
 **Response 200:** ModelStatusResponse actualizado
 
 ---
 
-## Flujo de Inferencia
+## Estructura de Paquetes
 
 ```
-InferenceScheduler (@Scheduled cada 5 min)
-        ↓
-Por cada parcela activa:
-    1. Leer últimas lecturas de sensor_readings (TimescaleDB)
-    2. TrendCalculator.calculate(serie humedad últimas 2h) → tendencia
-    3. InferenceEngine.run(humedad, temperatura, hora, tendencia)
-        ↓ (TFLite)
-    4. ¿confianza > threshold (0.7)?
-        ├── NO → no regar, guardar decisión
-        └── SÍ → regar
-                ↓
-    5. IrrigationDecision guardada en BD
-    6. ActuatorCommandPublisher.publish(RIEGO_ON, duracionMinutos)
-        ↓
-    MQTT → /field/{tenantId}/{fincaId}/{parcelaId}/actuator/{deviceId}/command
+es.upv.ditmar.agricloud.edge.ai/
+├── EdgeAiApplication.java
+├── config/
+│   └── MqttAiConfig.java                   — canal entrada (edge/internal/#) + canal salida (field/... y edge/internal/.../alert)
+├── mqtt/
+│   ├── InternalReadingListener.java         — recibe edge/internal/.../reading/new → orquesta inferencia
+│   ├── ActuatorCommandPublisher.java        — publica RIEGO_ON/OFF al actuador
+│   └── AlertPublisher.java                  — publica alerta crítica a edge/internal/.../alert/critical
+├── inference/
+│   ├── InferenceEngine.java                 — ejecuta TFLite o fallback heurístico
+│   ├── IrrigationResult.java                — resultado: DecisionRiego + confianza + duracion
+│   └── IrrigationDecisionService.java       — orquesta: inferencia → guarda EdgeAlert → publica MQTT
+├── tflite/
+│   ├── TfliteModelLoader.java               — carga el modelo .tflite desde disco
+│   └── ModelManagementService.java          — gestiona versión activa, recarga OTA
+├── accumulator/
+│   ├── ParcelaAccumulator.java              — ConcurrentHashMap<parcelaId, Map<TipoSensor, SensorAccumulator>>
+│   └── SensorAccumulator.java               — suma, min, max, count + reset()
+├── scheduler/
+│   ├── HourlyAggregateScheduler.java        — @Scheduled cada hora → vacía acumulador → guarda HourlyAggregate
+│   └── DailySummaryScheduler.java           — @Scheduled 23:55 → lee hourly_aggregates → guarda DailySummary
+├── controller/
+│   └── EdgeAiController.java                — endpoints /api/edge/ai/**
+├── repository/
+│   ├── EdgeAlertRepository.java
+│   ├── HourlyAggregateRepository.java
+│   └── DailySummaryRepository.java
+├── model/
+│   ├── EdgeAlert.java
+│   ├── HourlyAggregate.java
+│   ├── DailySummary.java
+│   ├── TipoSensor.java
+│   ├── DecisionRiego.java
+│   └── SyncEstado.java
+└── dto/
+    ├── InternalReadingEvent.java            — payload recibido del tópico interno
+    ├── EdgeAlertResponse.java
+    ├── HourlyAggregateResponse.java
+    ├── DailySummaryResponse.java
+    └── ModelStatusResponse.java
 ```
-
----
-
-## Flujo TFLite (Fase 4)
-
-```java
-// InferenceEngine.java — implementar en Fase 4
-public IrrigationResult run(float humedadSuelo, float temperatura,
-                             float horaDia, float tendenciaHumedad) {
-    // Preparar tensor de entrada [1, 4]
-    float[][] input = {{humedadSuelo, temperatura, horaDia, tendenciaHumedad}};
-
-    // Ejecutar inferencia
-    float[][] output = new float[1][2]; // [regar, duracionMinutos]
-    interpreter.run(input, output);
-
-    return new IrrigationResult(output[0][0] > threshold, (int) output[0][1], output[0][0]);
-}
-```
-
----
-
-## Cálculo de Tendencia (TrendCalculator)
-
-Regresión lineal simple sobre los últimos N valores:
-```
-y = mx + b
-tendencia = m (pendiente)
-```
-- `m > 0.1` → RISING
-- `m < -0.1` → FALLING
-- `-0.1 ≤ m ≤ 0.1` → STABLE
-
----
-
-## Cálculo Health Index (HealthIndexCalculator)
-
-Score 0-100 compuesto por:
-- **40%** — tiempo en rango normal de humedad (0-100%)
-- **30%** — tiempo en rango normal de temperatura (0-100%)
-- **20%** — calidad de datos (lecturas recibidas / lecturas esperadas)
-- **10%** — penalización por alertas críticas (-10 por cada alerta)
 
 ---
 
 ## Reglas de Negocio
 
-1. **Autonomía total** — la inferencia funciona sin conexión al cloud
-2. **Threshold configurable** — `tflite.inference-threshold` define el mínimo de confianza para regar
-3. **Una decisión por parcela cada 5 min** — evita riegos excesivos
-4. **TFLite pendiente Fase 4** — mientras tanto, usar reglas heurísticas simples como fallback
-5. **ULID** — todos los IDs generados con `UlidCreator.getUlid().toString()` via `@PrePersist`
+1. **Autonomía total** — TFLite y el acumulador funcionan sin conexión al cloud
+2. **Una inferencia por lectura individual** — no espera múltiples sensores; TFLite ejecuta con cada lectura que llega
+3. **Acumulador thread-safe** — `SensorAccumulator.add()` es `synchronized`; `ParcelaAccumulator` usa `ConcurrentHashMap`
+4. **Reset del acumulador tras guardar** — `HourlyAggregateScheduler` llama `reset()` en cada `SensorAccumulator` después de persistir el agregado
+5. **EdgeAlert persiste antes de publicar MQTT** — garantiza que Edge Sync puede recuperar alertas perdidas durante offline
+6. **Fallback heurístico** — si el modelo `.tflite` no está disponible al arrancar, `InferenceEngine` usa reglas simples hasta que Edge Sync despliega el modelo OTA
+7. **Health index en el cloud** — `DailySummary` no incluye `healthIndex`; lo calcula el cloud al recibir el resumen
+8. **ULID** — generado en `@PrePersist`, nunca `@GeneratedValue`
 
 ---
 
@@ -427,6 +555,8 @@ spring:
     properties:
       hibernate:
         dialect: org.hibernate.dialect.PostgreSQLDialect
+        jdbc:
+          time_zone: UTC
 
 mqtt:
   broker:
@@ -435,11 +565,17 @@ mqtt:
     username: ${MQTT_USERNAME:}
     password: ${MQTT_PASSWORD:}
   topics:
-    actuator-command: /field/{tenantId}/{fincaId}/{parcelaId}/actuator/{deviceId}/command
+    internal-input: edge/internal/#
+    actuator-command: field/{tenantId}/{fincaId}/{parcelaId}/actuator/{deviceId}/command
+    alert-output: edge/internal/{tenantId}/{parcelaId}/alert/critical
 
 tflite:
   model-path: ${TFLITE_MODEL_PATH:/models/irrigation-v1.tflite}
   inference-threshold: ${INFERENCE_THRESHOLD:0.7}
+
+scheduling:
+  hourly-cron: "0 0 * * * *"    # cada hora en punto
+  daily-cron: "0 55 23 * * *"   # cada día a las 23:55
 
 management:
   endpoints:
