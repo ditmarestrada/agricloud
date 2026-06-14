@@ -36,4 +36,5 @@ management:
 logging:
   level:
     es.upv.ditmar: DEBUG
-    org.springframework.security: INFO
+    org.springframework.security: DEBUG
+    org.springframework.web: DEBUG
