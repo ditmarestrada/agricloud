@@ -9,4 +9,5 @@ spec:
   ports:
     - port: 5432
       targetPort: 5432
-  type: ClusterIP
+      nodePort: 30432   # acceso desde tu máquina
+  type: NodePort #ClusterIP solo es accesible desde el cluster, NodePort es accesible desde fuera del cluster.

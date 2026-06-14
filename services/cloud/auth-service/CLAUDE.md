@@ -77,7 +77,7 @@ Cada agricultor es un tenant independiente con aislamiento completo de datos.
 
 ### Entidad: Tenant
 
-Representa la cuenta/explotación de un agricultor. Un tenant puede tener varios `User` asociados (ej. el agricultor propietario + empleados futuros).
+Representa la cuenta/explotación de un agricultor. Un tenant puede tener varios `User` asociados.
 
 ```java
 @Entity
@@ -90,15 +90,15 @@ public class Tenant {
     @Column(nullable = false)
     private String nombre; // nombre del agricultor o de la explotación
 
-    @Column(name = "created_at")
-    private LocalDateTime createdAt;
+    @Column(name = "created_at", nullable = false)
+    private Instant createdAt; // UTC — SaaS multi-tenant requiere timestamps UTC
 
     @PrePersist
     public void prePersist() {
         if (this.id == null) {
             this.id = UlidCreator.getUlid().toString();
         }
-        this.createdAt = LocalDateTime.now();
+        this.createdAt = Instant.now();
     }
 }
 ```
@@ -111,7 +111,7 @@ public class Tenant {
 public class User {
     @Id
     @Column(name = "id", updatable = false, nullable = false)
-    private String id; // ULID — ordenable por tiempo, mejor indexación que UUID
+    private String id; // ULID
 
     @Column(unique = true, nullable = false)
     private String email;
@@ -130,29 +130,29 @@ public class User {
     private Role rol; // ADMIN_PLATAFORMA | AGRICULTOR
 
     @Column(name = "tenant_id", nullable = false)
-    private String tenantId; // FK a tenants.id — varios usuarios pueden compartir el mismo tenantId
+    private String tenantId; // FK a tenants.id
 
     @Column(nullable = false)
     private Boolean activo = true;
 
-    @Column(name = "created_at")
-    private LocalDateTime createdAt;
+    @Column(name = "created_at", nullable = false)
+    private Instant createdAt; // UTC
 
-    @Column(name = "updated_at")
-    private LocalDateTime updatedAt;
+    @Column(name = "updated_at", nullable = false)
+    private Instant updatedAt; // UTC
 
     @PrePersist
     public void prePersist() {
         if (this.id == null) {
             this.id = UlidCreator.getUlid().toString();
         }
-        this.createdAt = LocalDateTime.now();
-        this.updatedAt = LocalDateTime.now();
+        this.createdAt = Instant.now();
+        this.updatedAt = Instant.now();
     }
 
     @PreUpdate
     public void preUpdate() {
-        this.updatedAt = LocalDateTime.now();
+        this.updatedAt = Instant.now();
     }
 }
 ```
@@ -171,7 +171,7 @@ public enum Role {
 ## Endpoints REST
 
 ### POST /api/auth/register
-Registra un nuevo agricultor en la plataforma. Crea un `Tenant` nuevo y un `User` asociado con rol `AGRICULTOR`.
+Registra un nuevo agricultor. Crea un `Tenant` nuevo y un `User` asociado con rol `AGRICULTOR`.
 
 **Request Body:**
 ```json
@@ -193,7 +193,7 @@ Registra un nuevo agricultor en la plataforma. Crea un `Tenant` nuevo y un `User
   "apellidos": "García López",
   "rol": "AGRICULTOR",
   "tenantId": "ulid-del-tenant-creado",
-  "createdAt": "2026-06-01T10:00:00"
+  "createdAt": "2026-06-01T10:00:00Z"
 }
 ```
 
@@ -246,7 +246,7 @@ Devuelve los datos del usuario autenticado.
   "apellidos": "García López",
   "rol": "AGRICULTOR",
   "tenantId": "ulid",
-  "createdAt": "2026-06-01T10:00:00"
+  "createdAt": "2026-06-01T10:00:00Z"
 }
 ```
 
@@ -273,11 +273,26 @@ Actualiza los datos del usuario autenticado.
 
 ```
 dto/
-├── RegisterRequest.java     — email, password, nombre, apellidos, nombreExplotacion
-├── LoginRequest.java        — email, password
-├── TokenResponse.java       — token, tipo, expiresIn, tenantId, rol, nombre
-├── UserResponse.java        — id, email, nombre, apellidos, rol, tenantId, createdAt
+├── RegisterRequest.java      — email, password, nombre, apellidos, nombreExplotacion
+├── LoginRequest.java         — email, password
+├── TokenResponse.java        — token, tipo, expiresIn, tenantId, rol, nombre
+├── UserResponse.java         — id, email, nombre, apellidos, rol, tenantId, createdAt (Instant)
 └── UpdateProfileRequest.java — nombre, apellidos
+```
+
+### UserResponse.java
+```java
+@Data
+@Builder
+public class UserResponse {
+    private String id;
+    private String email;
+    private String nombre;
+    private String apellidos;
+    private Role rol;
+    private String tenantId;
+    private Instant createdAt; // UTC — el frontend formatea según timezone del usuario
+}
 ```
 
 ---
@@ -288,25 +303,25 @@ dto/
 es.upv.ditmar.agricloud.auth/
 ├── AuthServiceApplication.java
 ├── config/
-│   ├── SecurityConfig.java       — configura Spring Security, BCrypt, rutas públicas
+│   ├── SecurityConfig.java       — Spring Security, BCrypt, rutas públicas/privadas
 │   └── JwtConfig.java            — propiedades JWT desde application.yaml
 ├── controller/
 │   └── AuthController.java       — endpoints /api/auth/**
 ├── service/
-│   ├── AuthService.java          — lógica de registro y login
-│   └── JwtService.java           — generación y validación de tokens
+│   ├── AuthService.java          — lógica de registro (@Transactional) y login
+│   └── JwtService.java           — generación y validación de tokens JWT
 ├── repository/
 │   ├── UserRepository.java       — findByEmail, existsByEmail
 │   └── TenantRepository.java     — CRUD básico de tenants
 ├── model/
-│   ├── User.java                 — entidad JPA
-│   ├── Tenant.java                — entidad JPA (cuenta/explotación)
+│   ├── User.java                 — entidad JPA con Instant
+│   ├── Tenant.java               — entidad JPA con Instant
 │   └── Role.java                 — enum ADMIN_PLATAFORMA | AGRICULTOR
 └── dto/
     ├── RegisterRequest.java
     ├── LoginRequest.java
     ├── TokenResponse.java
-    ├── UserResponse.java
+    ├── UserResponse.java         — createdAt como Instant
     └── UpdateProfileRequest.java
 ```
 
@@ -314,12 +329,10 @@ es.upv.ditmar.agricloud.auth/
 
 ## Contenido del JWT
 
-El token JWT generado incluye:
-
 ```json
 {
-  "sub": "uuid-del-user",
-  "tenantId": "uuid-del-tenant",
+  "sub": "ulid-del-user",
+  "tenantId": "ulid-del-tenant",
   "rol": "AGRICULTOR",
   "nombre": "Juan",
   "iat": 1234567890,
@@ -327,24 +340,24 @@ El token JWT generado incluye:
 }
 ```
 
-El `tenantId` es el claim más importante — el API Gateway lo extrae y lo reenvía como header `X-Tenant-ID` a todos los microservicios.
+El `tenantId` es el claim más importante — el API Gateway lo extrae y lo reenvía como header `X-Tenant-ID` a todos los microservicios downstream.
 
 ---
 
 ## Reglas de Negocio
 
-1. **Al registrarse** se crea un nuevo `Tenant` (con su ULID y `nombreExplotacion`) y un `User` asociado con rol `AGRICULTOR` y ese `tenantId` — operación transaccional (ambas entidades se crean o ninguna)
-2. **Un tenant puede tener varios usuarios** — `tenant_id` en `User` ya no es único, permite añadir empleados en el futuro mediante un endpoint de invitación (no incluido en esta fase)
-3. **Password** se almacena con BCrypt — nunca en texto plano
-4. **Email** es único en toda la plataforma
-5. **Rol por defecto** al registrarse: `AGRICULTOR`
-6. **`ADMIN_PLATAFORMA`** solo se puede asignar manualmente en BD — no via API
-7. **El endpoint `/api/auth/register` y `/api/auth/login` son públicos** — no requieren JWT
-8. **Todos los demás endpoints requieren JWT válido**
+1. **Registro transaccional** — `AuthService.register()` es `@Transactional`: crea primero el `Tenant`, luego el `User`. Si falla cualquiera, rollback de ambos.
+2. **Un tenant puede tener varios usuarios** — `tenant_id` en `User` no es único, permite añadir empleados en el futuro.
+3. **Password** almacenado con BCrypt — nunca en texto plano.
+4. **Email** único en toda la plataforma.
+5. **Rol por defecto** al registrarse: `AGRICULTOR`.
+6. **`ADMIN_PLATAFORMA`** solo asignable manualmente en BD — no via API.
+7. **Rutas públicas** — `/api/auth/register` y `/api/auth/login` no requieren JWT.
+8. **Timestamps en UTC** — usar `Instant.now()` siempre, nunca `LocalDateTime.now()`.
 
 ---
 
-## Configuración application.yaml
+## application.yaml
 
 ```yaml
 server:
@@ -365,6 +378,8 @@ spring:
     properties:
       hibernate:
         dialect: org.hibernate.dialect.PostgreSQLDialect
+        jdbc:
+          time_zone: UTC
 
 jwt:
   secret: ${JWT_SECRET:changeme_min32chars_random_string}
@@ -384,12 +399,10 @@ management:
 
 ## Notas de Implementación
 
-- Usar `@PrePersist` para generar ULID en `id` de `User` y `Tenant` — nunca `@GeneratedValue(strategy = GenerationType.UUID)`
-- ULID se genera con `UlidCreator.getUlid().toString()` — importar `com.github.f4b6a3.ulid.UlidCreator`
-- ULID es ordenable cronológicamente — mejor rendimiento de indexación en PostgreSQL que UUID aleatorio
-- `AuthService.register()` debe ser `@Transactional`: crea primero el `Tenant`, luego el `User` con ese `tenantId`
-- Usar `@PreAuthorize` o `SecurityContextHolder` para obtener el usuario autenticado en `/me`
-- `JwtService` debe ser reutilizable — el API Gateway usa la misma lógica de validación
-- No usar `HttpSession` — la autenticación es stateless via JWT
-- `SecurityConfig` debe permitir `/api/auth/register` y `/api/auth/login` sin autenticación
-- El mismo patrón ULID se aplica a todas las entidades del proyecto
+- **ULID** — `UlidCreator.getUlid().toString()` en `@PrePersist`, nunca `@GeneratedValue`
+- **Instant** — todos los timestamps son `Instant` (UTC). Importar `java.time.Instant`
+- **`hibernate.jdbc.time_zone: UTC`** — obligatorio en `application.yaml` para que Hibernate serialice `Instant` correctamente a PostgreSQL
+- **`AuthService.register()`** — `@Transactional`, crea `Tenant` primero, luego `User` con el `tenantId` del tenant creado
+- **`JwtService`** — reutilizable: el API Gateway usa la misma lógica de validación con la misma clave secreta
+- **`SecurityConfig`** — `SessionCreationPolicy.STATELESS`, sin CSRF, rutas públicas explícitas
+- **`UserResponse.createdAt`** — tipo `Instant`; el frontend Angular formatea a la zona horaria local del agricultor

@@ -1,0 +1,14 @@
+# k8s/cloud/infra/postgres/initdb-configmap.yaml
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: postgres-initdb
+  namespace: agricloud-infra
+data:
+  init.sql: |
+    CREATE DATABASE agricloud_auth;
+    CREATE DATABASE agricloud_farm;
+    CREATE DATABASE agricloud_device;
+    CREATE DATABASE agricloud_alert;
+    CREATE DATABASE agricloud_aimodel;
+    CREATE DATABASE agricloud_telemetry;
