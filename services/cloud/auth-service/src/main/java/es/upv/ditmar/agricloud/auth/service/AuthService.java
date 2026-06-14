@@ -1,5 +1,6 @@
 package es.upv.ditmar.agricloud.auth.service;
 
+import es.upv.ditmar.agricloud.auth.config.JwtConfig;
 import es.upv.ditmar.agricloud.auth.dto.*;
 import es.upv.ditmar.agricloud.auth.model.Role;
 import es.upv.ditmar.agricloud.auth.model.Tenant;
@@ -20,6 +21,7 @@ public class AuthService {
     private final TenantRepository tenantRepository;
     private final PasswordEncoder passwordEncoder;
     private final JwtService jwtService;
+    private final JwtConfig jwtConfig;
 
     @Transactional
     public UserResponse register(RegisterRequest request) {
@@ -65,7 +67,7 @@ public class AuthService {
         return TokenResponse.builder()
                 .token(token)
                 .tipo("Bearer")
-                .expiresIn(86400000L)
+                .expiresIn(jwtConfig.getExpirationMs())
                 .tenantId(user.getTenantId())
                 .rol(user.getRol().name())
                 .nombre(user.getNombre())
