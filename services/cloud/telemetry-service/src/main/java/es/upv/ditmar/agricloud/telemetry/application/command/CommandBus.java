@@ -1,6 +1,7 @@
 package es.upv.ditmar.agricloud.telemetry.application.command;
 
 import lombok.RequiredArgsConstructor;
+import org.springframework.aop.support.AopUtils;
 import org.springframework.context.ApplicationContext;
 import org.springframework.core.GenericTypeResolver;
 import org.springframework.stereotype.Component;
@@ -19,8 +20,9 @@ public class CommandBus {
 
         CommandHandler<Command<R>, R> handler = handlers.values().stream()
                 .filter(h -> {
+                    Class<?> target = AopUtils.getTargetClass(h);
                     Class<?>[] generics = GenericTypeResolver.resolveTypeArguments(
-                            h.getClass(), CommandHandler.class);
+                            target, CommandHandler.class);
                     return generics != null && generics[0].equals(command.getClass());
                 })
                 .findFirst()

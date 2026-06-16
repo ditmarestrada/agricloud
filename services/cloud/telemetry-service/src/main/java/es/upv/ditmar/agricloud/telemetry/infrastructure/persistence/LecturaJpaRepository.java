@@ -16,9 +16,10 @@ public interface LecturaJpaRepository extends JpaRepository<LecturaEntity, Strin
             FROM lecturas_sensor
             WHERE tenant_id = :tenantId
               AND device_id = :deviceId
-              AND (:tipo IS NULL OR tipo = :tipo)
+              AND (:tipo IS NULL OR tipo::text = :tipo)
             ORDER BY tipo, timestamp DESC
             LIMIT 1
+            -- sin LIMIT 1 cuando tipo es null
             """, nativeQuery = true)
     Optional<LecturaEntity> findUltimoValor(
             @Param("tenantId") String tenantId,

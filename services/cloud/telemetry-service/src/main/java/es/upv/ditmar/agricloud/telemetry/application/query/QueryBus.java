@@ -1,6 +1,7 @@
 package es.upv.ditmar.agricloud.telemetry.application.query;
 
 import lombok.RequiredArgsConstructor;
+import org.springframework.aop.support.AopUtils;
 import org.springframework.context.ApplicationContext;
 import org.springframework.core.GenericTypeResolver;
 import org.springframework.stereotype.Component;
@@ -19,8 +20,9 @@ public class QueryBus {
 
         QueryHandler<Query<R>, R> handler = handlers.values().stream()
                 .filter(h -> {
+                    Class<?> target = AopUtils.getTargetClass(h);
                     Class<?>[] generics = GenericTypeResolver.resolveTypeArguments(
-                            h.getClass(), QueryHandler.class);
+                            target, QueryHandler.class);
                     return generics != null && generics[0].equals(query.getClass());
                 })
                 .findFirst()

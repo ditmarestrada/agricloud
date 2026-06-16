@@ -19,10 +19,30 @@ Es el único microservicio del proyecto con **arquitectura hexagonal + CQRS lite
 ## Justificación Arquitectónica (para la memoria TFM)
 
 Se aplica arquitectura hexagonal + CQRS lite porque:
-1. **Dos adaptadores de entrada heterogéneos** — MQTT (ingesta) y HTTP REST (consulta frontend) con responsabilidades completamente distintas
+1. **Dos adaptadores de entrada heterogéneos** — MQTT (ingesta) y HTTP REST (consulta frontend)
 2. **Separación natural command/query** — la escritura nunca viene por HTTP y la lectura nunca viene por MQTT
-3. **Aislamiento del dominio** — `LecturaSensor` como value object inmutable, independiente de JPA y de Spring Integration
-4. **Testabilidad** — los handlers de aplicación son POJOS sin dependencias de infraestructura
+3. **Aislamiento del dominio** — `LecturaSensor` como Entity del dominio con comportamiento propio, independiente de JPA y de Spring
+4. **Testabilidad** — los handlers de aplicación son POJOs sin dependencias de infraestructura
+5. **CommandBus/QueryBus** — desacopla los adaptadores de entrada de los handlers concretos
+
+---
+
+## Convención Lombok por tipo DDD
+
+| Clase | Tipo DDD | Lombok |
+|---|---|---|
+| `LecturaSensor` | **Entity** (tiene ID ULID) | `@Getter @AllArgsConstructor` |
+| `LecturaRecibidaEvent` | Value Object (sin ID) | `@Value` |
+| `TelemetryIntegrationEvent` | DTO de integración | `@Data @Builder` |
+| `IngestLecturaCommand` | Value Object (sin ID) | `@Value` |
+| `GetUltimoValorQuery` | Value Object (sin ID) | `@Value` |
+| `GetHistoricoQuery` | Value Object (sin ID) | `@Value` |
+| `GetResumenParcelaQuery` | Value Object (sin ID) | `@Value` |
+| `LecturaEntity` | Entidad JPA (infraestructura) | `@Data @Builder` |
+| DTOs de aplicación | DTOs mutables | `@Data @Builder` |
+| Responses de API | DTOs mutables | `@Data @Builder` |
+
+**Regla:** `@Value` solo para Value Objects sin ID. `@Getter @AllArgsConstructor` para Entities del dominio inmutables. `@Data @Builder` para entidades JPA y DTOs.
 
 ---
 
@@ -240,133 +260,143 @@ es.upv.ditmar.agricloud.telemetry/
 │
 ├── domain/
 │   ├── model/
-│   │   ├── LecturaSensor.java              ← Value Object inmutable (no entidad JPA)
+│   │   ├── LecturaSensor.java              ← Entity del dominio (tiene ID, comportamiento)
 │   │   ├── TipoLectura.java                ← enum
 │   │   └── TipoAgregado.java               ← enum ALERT | HOURLY | DAILY
 │   ├── port/
 │   │   ├── LecturaRepository.java          ← puerto de salida (interfaz)
 │   │   └── TelemetryEventPublisher.java    ← puerto de salida hacia RabbitMQ (interfaz)
 │   └── event/
-│       ├── LecturaRecibidaEvent.java       ← Domain Event (ApplicationEventPublisher interno)
+│       ├── LecturaRecibidaEvent.java       ← Domain Event (@Value — sin ID)
 │       └── TelemetryIntegrationEvent.java  ← Integration Event (sale a RabbitMQ)
 │
 ├── application/
 │   ├── command/
-│   │   └── ingest/
-│   │       ├── IngestLecturaCommand.java
-│   │       └── IngestLecturaCommandHandler.java
+│   │   ├── Command.java                    ← interfaz marcadora
+│   │   ├── CommandHandler.java             ← interfaz genérica
+│   │   ├── CommandBus.java                 ← resuelve handler por tipo via Spring context
+│   │   ├── IngestLecturaCommand.java       ← @Value (Value Object, sin ID)
+│   │   └── IngestLecturaCommandHandler.java
 │   ├── query/
-│   │   ├── ultimovalor/
-│   │   │   ├── GetUltimoValorQuery.java
-│   │   │   └── GetUltimoValorQueryHandler.java
-│   │   ├── historico/
-│   │   │   ├── GetHistoricoQuery.java
-│   │   │   └── GetHistoricoQueryHandler.java
-│   │   └── resumen/
-│   │       ├── GetResumenParcelaQuery.java
-│   │       └── GetResumenParcelaQueryHandler.java
+│   │   ├── Query.java                      ← interfaz marcadora
+│   │   ├── QueryHandler.java               ← interfaz genérica
+│   │   ├── QueryBus.java                   ← resuelve handler por tipo via Spring context
+│   │   ├── GetUltimoValorQuery.java        ← @Value (Value Object, sin ID)
+│   │   ├── GetUltimoValorQueryHandler.java
+│   │   ├── GetHistoricoQuery.java          ← @Value (Value Object, sin ID)
+│   │   ├── GetHistoricoQueryHandler.java
+│   │   ├── GetResumenParcelaQuery.java     ← @Value (Value Object, sin ID)
+│   │   └── GetResumenParcelaQueryHandler.java
 │   └── dto/
-│       ├── LecturaDto.java
 │       ├── UltimoValorDto.java
 │       ├── HistoricoDto.java
 │       └── ResumenParcelaDto.java
 │
-├── infrastructure/
+├── infrastructure/                         ← adaptadores de SALIDA
 │   ├── persistence/
 │   │   ├── TimescaleLecturaRepository.java ← implementa domain/port/LecturaRepository
-│   │   ├── LecturaEntity.java              ← entidad JPA para TimescaleDB
+│   │   ├── LecturaEntity.java              ← entidad JPA (@Entity aquí, no en domain)
 │   │   └── LecturaMapper.java              ← LecturaEntity ↔ LecturaSensor
 │   ├── messaging/
-│   │   ├── inbound/
-│   │   │   ├── MqttMessageListener.java    ← adaptador entrada MQTT → IngestLecturaCommand
-│   │   │   └── MqttPayloadParser.java      ← parsea JSON del tópico + extrae tenantId
 │   │   └── outbound/
-│   │       ├── RabbitMQTelemetryPublisher.java        ← implementa TelemetryEventPublisher
-│   │       └── TelemetryIntegrationEventMapper.java   ← LecturaRecibidaEvent → IntegrationEvent
+│   │       ├── RabbitMQTelemetryPublisher.java
+│   │       └── TelemetryIntegrationEventMapper.java
 │   └── config/
-│       ├── MqttConfig.java                 ← Spring Integration MQTT beans
-│       ├── RabbitMQConfig.java             ← exchange, queues, bindings
+│       ├── MqttConfig.java
+│       ├── RabbitMQConfig.java
 │       └── JpaConfig.java
 │
-└── api/
-    ├── controller/
-    │   └── TelemetryQueryController.java   ← adaptador HTTP entrada (solo GET, query side)
-    ├── dto/
-    │   ├── request/
-    │   │   └── HistoricoRequest.java       ← parámetros de consulta con @Valid
-    │   └── response/
-    │       ├── LecturaResponse.java
-    │       ├── UltimoValorResponse.java
-    │       ├── HistoricoResponse.java
-    │       └── ResumenParcelaResponse.java
-    ├── mapper/
-    │   └── TelemetryApiMapper.java         ← Dto → Response (sin lógica de negocio)
-    └── config/
-        └── TenantConfig.java               ← interceptor X-Tenant-ID → TenantContext
+└── adapter/                                ← adaptadores de ENTRADA
+    ├── api/                                ← adaptador HTTP REST
+    │   ├── controller/
+    │   │   └── TelemetryQueryController.java  ← solo GET, usa QueryBus
+    │   ├── dto/
+    │   │   ├── request/HistoricoRequest.java
+    │   │   └── response/
+    │   │       ├── UltimoValorResponse.java
+    │   │       ├── HistoricoResponse.java
+    │   │       └── ResumenParcelaResponse.java
+    │   ├── mapper/TelemetryApiMapper.java
+    │   └── config/
+    │       ├── TenantContext.java
+    │       └── TenantConfig.java
+    └── mqtt/                               ← adaptador MQTT
+        ├── MqttMessageListener.java        ← @ServiceActivator → CommandBus
+        └── MqttPayloadParser.java
 ```
 
 ---
 
 ## Modelo de Dominio
 
-### LecturaSensor (Value Object)
+### LecturaSensor (Entity del dominio)
 
 ```java
-// Value Object inmutable — sin anotaciones JPA, sin Lombok @Data (usar @Value o constructor manual)
-public final class LecturaSensor {
-    private final String id;          // ULID
+@Getter
+@AllArgsConstructor
+public class LecturaSensor {
+    private final String id;          // ULID — identidad propia → es Entity, no Value Object
     private final String tenantId;
     private final String deviceId;
     private final String parcelaId;
     private final String fincaId;
-    private final TipoLectura tipo;   // HUMEDAD_SUELO | TEMPERATURA | HUMEDAD_AIRE | LLUVIA
-    private final TipoAgregado agregado; // ALERT | HOURLY | DAILY
+    private final TipoLectura tipo;
+    private final TipoAgregado agregado;
     private final Double valor;
-    private final String unidad;      // ej: "%" | "°C" | "mm"
+    private final String unidad;
     private final Instant timestamp;  // momento de la lectura en campo
     private final Instant receivedAt; // momento de recepción en cloud
-}
-```
 
-### TipoLectura
+    public static LecturaSensor from(IngestLecturaCommand command) {
+        return new LecturaSensor(
+                UlidCreator.getUlid().toString(),
+                command.getTenantId(),
+                command.getDeviceId(),
+                command.getParcelaId(),
+                command.getFincaId(),
+                command.getTipo(),
+                command.getAgregado(),
+                command.getValor(),
+                command.getUnidad(),
+                command.getTimestamp(),
+                Instant.now()
+        );
+    }
 
-```java
-public enum TipoLectura {
-    HUMEDAD_SUELO,
-    TEMPERATURA,
-    HUMEDAD_AIRE,
-    LLUVIA
-}
-```
+    // Comportamiento del dominio — evita clase anémica
+    public boolean esCritica() {
+        return agregado == TipoAgregado.ALERT;
+    }
 
-### TipoAgregado
+    public boolean esAgregadoHorario() {
+        return agregado == TipoAgregado.HOURLY;
+    }
 
-```java
-public enum TipoAgregado {
-    ALERT,   // lectura crítica inmediata del edge
-    HOURLY,  // agregado horario del edge
-    DAILY    // resumen diario del edge
+    public boolean esAgregadoDiario() {
+        return agregado == TipoAgregado.DAILY;
+    }
 }
 ```
 
 ### Eventos de Dominio
 
 ```java
-// Domain Event — se publica internamente con ApplicationEventPublisher
-// Alert Service NO lo consume — es solo para desacoplar el handler del publisher
+// Domain Event — Value Object (@Value), sin ID
+@Value
 public class LecturaRecibidaEvent {
-    private final LecturaSensor lectura;
-    private final Instant occurredAt;
+    LecturaSensor lectura;
+    Instant occurredAt;
 }
 
-// Integration Event — sale a RabbitMQ, Alert Service lo consume
+// Integration Event — sale a RabbitMQ
+@Data @Builder @NoArgsConstructor @AllArgsConstructor
 public class TelemetryIntegrationEvent {
     private String tenantId;
     private String deviceId;
     private String parcelaId;
     private String fincaId;
-    private String tipo;        // TipoLectura como String para serialización JSON
-    private String agregado;    // TipoAgregado como String
+    private String tipo;      // TipoLectura como String
+    private String agregado;  // TipoAgregado como String
     private Double valor;
     private String unidad;
     private Instant timestamp;
@@ -377,20 +407,30 @@ public class TelemetryIntegrationEvent {
 
 ## Capa de Aplicación
 
-### IngestLecturaCommand
+### CommandBus / QueryBus
 
 ```java
-public class IngestLecturaCommand {
-    private final String tenantId;    // extraído del tópico MQTT (/edge/{tenantId}/...)
-    private final String deviceId;
-    private final String parcelaId;
-    private final String fincaId;
-    private final TipoLectura tipo;
-    private final TipoAgregado agregado;
-    private final Double valor;
-    private final String unidad;
-    private final Instant timestamp;
+@Component
+@RequiredArgsConstructor
+public class CommandBus {
+    private final ApplicationContext context;
+
+    @SuppressWarnings("unchecked")
+    public <R> R dispatch(Command<R> command) {
+        Map<String, CommandHandler> handlers = context.getBeansOfType(CommandHandler.class);
+        CommandHandler<Command<R>, R> handler = handlers.values().stream()
+                .filter(h -> {
+                    Class<?>[] generics = GenericTypeResolver.resolveTypeArguments(
+                            h.getClass(), CommandHandler.class);
+                    return generics != null && generics[0].equals(command.getClass());
+                })
+                .findFirst()
+                .orElseThrow(() -> new IllegalArgumentException(
+                        "No handler found for: " + command.getClass().getSimpleName()));
+        return handler.handle(command);
+    }
 }
+// QueryBus — mismo patrón con QueryHandler
 ```
 
 ### IngestLecturaCommandHandler
@@ -398,61 +438,19 @@ public class IngestLecturaCommand {
 ```java
 @Component
 @RequiredArgsConstructor
-public class IngestLecturaCommandHandler {
+public class IngestLecturaCommandHandler implements CommandHandler<IngestLecturaCommand, Void> {
 
-    private final LecturaRepository lecturaRepository;           // puerto — no la impl
+    private final LecturaRepository lecturaRepository;
     private final ApplicationEventPublisher eventPublisher;
 
+    @Override
     @Transactional
-    public void handle(IngestLecturaCommand command) {
-        LecturaSensor lectura = LecturaSensor.from(command);     // factory method en domain
+    public Void handle(IngestLecturaCommand command) {
+        LecturaSensor lectura = LecturaSensor.from(command);
         lecturaRepository.save(lectura);
         eventPublisher.publishEvent(new LecturaRecibidaEvent(lectura, Instant.now()));
+        return null;
     }
-}
-```
-
-### GetUltimoValorQuery / Handler
-
-```java
-public class GetUltimoValorQuery {
-    private final String tenantId;
-    private final String deviceId;
-    private final TipoLectura tipo; // opcional — null = último valor de cualquier tipo
-}
-
-@Component
-@RequiredArgsConstructor
-public class GetUltimoValorQueryHandler {
-    private final LecturaRepository lecturaRepository;
-
-    public UltimoValorDto handle(GetUltimoValorQuery query) {
-        return lecturaRepository.findUltimoValor(query.getTenantId(), query.getDeviceId(), query.getTipo());
-    }
-}
-```
-
-### GetHistoricoQuery / Handler
-
-```java
-public class GetHistoricoQuery {
-    private final String tenantId;
-    private final String deviceId;
-    private final TipoLectura tipo;
-    private final Instant desde;
-    private final Instant hasta;
-    private final int limite; // máximo 1000 registros
-}
-```
-
-### GetResumenParcelaQuery / Handler
-
-```java
-// Devuelve el último valor conocido de cada sensor en la parcela
-// Usado por el frontend para colorear el semáforo de la parcela en el mapa
-public class GetResumenParcelaQuery {
-    private final String tenantId;
-    private final String parcelaId;
 }
 ```
 
@@ -460,15 +458,18 @@ public class GetResumenParcelaQuery {
 
 ## Capa de Infraestructura
 
-### LecturaEntity (JPA — TimescaleDB)
+### LecturaEntity
 
 ```java
+// Entidad JPA — en infrastructure, no en domain
+// Los decoradores @Entity, @Column son detalles de infraestructura
 @Entity
 @Table(name = "lecturas_sensor")
+@Data @Builder @NoArgsConstructor @AllArgsConstructor
 public class LecturaEntity {
     @Id
     @Column(name = "id", updatable = false, nullable = false)
-    private String id; // ULID
+    private String id;
 
     @Column(name = "tenant_id", nullable = false)
     private String tenantId;
@@ -497,58 +498,16 @@ public class LecturaEntity {
     private String unidad;
 
     @Column(nullable = false)
-    private Instant timestamp;  // tiempo hypertable key — TimescaleDB lo usa para particionado
+    private Instant timestamp; // clave de particionado del hypertable
 
     @Column(name = "received_at", nullable = false)
     private Instant receivedAt;
 }
 ```
 
-**Nota TimescaleDB:** La columna `timestamp` es la clave de particionado del hypertable.
-Crear la hypertable manualmente tras el primer arranque:
+**TimescaleDB:** Ejecutar una sola vez tras el primer arranque:
 ```sql
-SELECT create_hypertable('lecturas_sensor', 'timestamp');
-```
-Con `ddl-auto: update` Hibernate crea la tabla normal; el hypertable se convierte con ese comando una sola vez.
-
-### MqttMessageListener
-
-```java
-@Component
-@RequiredArgsConstructor
-public class MqttMessageListener {
-
-    private final IngestLecturaCommandHandler commandHandler;
-    private final MqttPayloadParser payloadParser;
-
-    // Llamado por Spring Integration cuando llega un mensaje MQTT
-    @ServiceActivator(inputChannel = "mqttInputChannel")
-    public void handleMessage(Message<String> message) {
-        String topic = message.getHeaders().get(MqttHeaders.RECEIVED_TOPIC, String.class);
-        String payload = message.getPayload();
-
-        IngestLecturaCommand command = payloadParser.parse(topic, payload);
-        commandHandler.handle(command);
-    }
-}
-```
-
-### MqttPayloadParser
-
-Extrae el `tenantId` del tópico y parsea el payload JSON:
-
-```java
-// Tópico: /edge/{tenantId}/alerts/critical
-// Tópico: /edge/{tenantId}/aggregates/hourly
-// Tópico: /edge/{tenantId}/summary/daily
-public IngestLecturaCommand parse(String topic, String payload) {
-    String[] parts = topic.split("/");
-    String tenantId = parts[2]; // índice 2 tras el leading "/"
-    TipoAgregado agregado = resolveAgregado(topic);
-    // parsear payload JSON → extraer deviceId, parcelaId, fincaId, tipo, valor, unidad, timestamp
-    // ...
-    return new IngestLecturaCommand(...);
-}
+SELECT create_hypertable('lecturas_sensor', 'timestamp', if_not_exists => TRUE);
 ```
 
 ### RabbitMQTelemetryPublisher
@@ -561,111 +520,80 @@ public class RabbitMQTelemetryPublisher implements TelemetryEventPublisher {
     private final RabbitTemplate rabbitTemplate;
     private final TelemetryIntegrationEventMapper mapper;
 
-    @Value("${rabbitmq.exchange}")
-    private String exchange;
-
-    // Escucha el Domain Event interno y lo convierte en Integration Event hacia RabbitMQ
     @EventListener
     public void on(LecturaRecibidaEvent event) {
-        TelemetryIntegrationEvent integrationEvent = mapper.toIntegrationEvent(event.getLectura());
-        String routingKey = resolveRoutingKey(event.getLectura().getAgregado());
+        LecturaSensor lectura = event.getLectura();
+        TelemetryIntegrationEvent integrationEvent = mapper.toIntegrationEvent(lectura);
+
+        // Usa comportamiento de la Entity — no switch externo
+        String routingKey;
+        if (lectura.esCritica())              routingKey = routingKeyAlert;
+        else if (lectura.esAgregadoHorario()) routingKey = routingKeyHourly;
+        else                                  routingKey = routingKeyDaily;
+
         rabbitTemplate.convertAndSend(exchange, routingKey, integrationEvent);
     }
+}
+```
 
-    private String resolveRoutingKey(TipoAgregado agregado) {
-        return switch (agregado) {
-            case ALERT  -> "telemetry.alert";
-            case HOURLY -> "telemetry.hourly";
-            case DAILY  -> "telemetry.daily";
-        };
+---
+
+## Adaptadores de Entrada
+
+### adapter/mqtt
+
+```java
+@Component
+@RequiredArgsConstructor
+public class MqttMessageListener {
+    private final CommandBus commandBus;
+    private final MqttPayloadParser payloadParser;
+
+    @ServiceActivator(inputChannel = "mqttInputChannel")
+    public void handleMessage(Message<String> message) {
+        String topic = message.getHeaders().get(MqttHeaders.RECEIVED_TOPIC, String.class);
+        IngestLecturaCommand command = payloadParser.parse(topic, message.getPayload());
+        commandBus.dispatch(command);
     }
 }
 ```
 
----
-
-## Endpoints REST (Query Side — solo GET)
-
-El `tenant_id` siempre del header `X-Tenant-ID`. **No hay POST/PUT/DELETE por HTTP.**
-
-### GET /api/telemetry/{deviceId}/ultimo-valor
-Último valor conocido de un dispositivo. Usado por el dashboard para mostrar estado actual.
-
-**Query params opcionales:**
-- `tipo` — filtra por tipo de lectura (`HUMEDAD_SUELO`, `TEMPERATURA`, etc.)
-
-**Response 200:**
-```json
-{
-  "deviceId": "ulid",
-  "tipo": "HUMEDAD_SUELO",
-  "valor": 18.5,
-  "unidad": "%",
-  "timestamp": "2026-06-01T10:00:00Z",
-  "receivedAt": "2026-06-01T10:00:05Z"
-}
-```
-
----
-
-### GET /api/telemetry/{deviceId}/historico
-Histórico de lecturas para gráficas Chart.js en el dashboard.
-
-**Query params:**
-- `tipo` — requerido
-- `desde` — ISO 8601, requerido
-- `hasta` — ISO 8601, requerido
-- `limite` — opcional, default 500, máximo 1000
-
-**Response 200:**
-```json
-{
-  "deviceId": "ulid",
-  "tipo": "HUMEDAD_SUELO",
-  "lecturas": [
-    { "valor": 18.5, "timestamp": "2026-06-01T10:00:00Z" },
-    { "valor": 19.2, "timestamp": "2026-06-01T09:00:00Z" }
-  ]
-}
-```
-
----
-
-### GET /api/telemetry/parcela/{parcelaId}/resumen
-Último valor de cada sensor de la parcela. Usado por el frontend para calcular el semáforo del mapa.
-
-**Response 200:**
-```json
-{
-  "parcelaId": "ulid",
-  "sensores": [
-    { "deviceId": "ulid", "tipo": "HUMEDAD_SUELO", "valor": 18.5, "unidad": "%", "timestamp": "..." },
-    { "deviceId": "ulid", "tipo": "TEMPERATURA",   "valor": 32.1, "unidad": "°C", "timestamp": "..." }
-  ]
-}
-```
-
----
-
-## Puertos del Dominio
-
-### LecturaRepository (puerto de salida)
+### adapter/api
 
 ```java
-public interface LecturaRepository {
-    void save(LecturaSensor lectura);
-    Optional<UltimoValorDto> findUltimoValor(String tenantId, String deviceId, TipoLectura tipo);
-    HistoricoDto findHistorico(String tenantId, String deviceId, TipoLectura tipo, Instant desde, Instant hasta, int limite);
-    List<UltimoValorDto> findResumenParcela(String tenantId, String parcelaId);
-}
-```
+@RestController
+@RequestMapping("/api/telemetry")
+@RequiredArgsConstructor
+public class TelemetryQueryController {
+    private final QueryBus queryBus;
+    private final TelemetryApiMapper apiMapper;
 
-### TelemetryEventPublisher (puerto de salida)
+    @GetMapping("/{deviceId}/ultimo-valor")
+    public ResponseEntity<UltimoValorResponse> getUltimoValor(
+            @PathVariable String deviceId,
+            @RequestParam(required = false) TipoLectura tipo) {
+        Optional<UltimoValorDto> result = queryBus.dispatch(
+                new GetUltimoValorQuery(TenantContext.getTenantId(), deviceId, tipo));
+        return result.map(apiMapper::toUltimoValorResponse)
+                     .map(ResponseEntity::ok)
+                     .orElse(ResponseEntity.notFound().build());
+    }
 
-```java
-public interface TelemetryEventPublisher {
-    // Implementado por RabbitMQTelemetryPublisher vía @EventListener — no se llama directamente
-    // Se declara como puerto para documentar la dependencia y facilitar tests con mock
+    @GetMapping("/{deviceId}/historico")
+    public ResponseEntity<HistoricoResponse> getHistorico(
+            @PathVariable String deviceId, @Valid HistoricoRequest request) {
+        HistoricoDto dto = queryBus.dispatch(new GetHistoricoQuery(
+                TenantContext.getTenantId(), deviceId, request.getTipo(),
+                request.getDesde(), request.getHasta(), request.getLimite()));
+        return ResponseEntity.ok(apiMapper.toHistoricoResponse(dto));
+    }
+
+    @GetMapping("/parcela/{parcelaId}/resumen")
+    public ResponseEntity<ResumenParcelaResponse> getResumenParcela(@PathVariable String parcelaId) {
+        ResumenParcelaDto dto = queryBus.dispatch(
+                new GetResumenParcelaQuery(TenantContext.getTenantId(), parcelaId));
+        return ResponseEntity.ok(apiMapper.toResumenParcelaResponse(dto));
+    }
 }
 ```
 
@@ -674,11 +602,12 @@ public interface TelemetryEventPublisher {
 ## Regla de Dependencias
 
 ```
-api          → application (queries)              ✅
+adapter/api  → application (QueryBus)             ✅
+adapter/mqtt → application (CommandBus)           ✅
 application  → domain (model, ports, events)      ✅
 application  → infrastructure                     ❌ solo via interfaces (puertos)
 infrastructure → domain (implementa puertos)      ✅
-infrastructure → application (EventListener)      ✅ solo para @EventListener
+infrastructure → application (@EventListener)     ✅ solo RabbitMQTelemetryPublisher
 domain       → nadie                              ✅ núcleo puro
 ```
 
@@ -687,23 +616,23 @@ domain       → nadie                              ✅ núcleo puro
 ## Reglas de Negocio
 
 1. **Multi-tenant obligatorio** — todos los queries filtran por `tenantId`
-2. **`tenantId` del tópico MQTT** en el command side — extraído del path del tópico, no de un header
+2. **`tenantId` del tópico MQTT** en el command side — extraído del path, no de un header
 3. **`tenantId` del header HTTP** en el query side — `X-Tenant-ID` inyectado por el API Gateway
 4. **Solo lectura por HTTP** — ningún endpoint REST acepta escritura; toda ingesta es por MQTT
 5. **Límite de histórico** — máximo 1000 registros por consulta para proteger TimescaleDB
-6. **`timestamp` es el tiempo de la lectura en campo**, no de recepción — el edge lo incluye en el payload
-7. **Telemetry Service no evalúa umbrales** — publica el valor crudo a RabbitMQ; Alert Service decide si genera alerta
-8. **ULID en `LecturaEntity.id`** — generado en `LecturaMapper.toEntity()` con `UlidCreator.getUlid().toString()`; `LecturaSensor` también lleva su ULID asignado en el factory method `LecturaSensor.from(command)`
+6. **`timestamp` es el tiempo de la lectura en campo** — el edge lo incluye en el payload
+7. **Telemetry Service no evalúa umbrales** — publica valor crudo a RabbitMQ; Alert Service decide
+8. **ULID generado en `LecturaSensor.from()`** — factory method es la única forma de crear la Entity
 
 ---
 
 ## Notas de Implementación
 
-- **TimescaleDB hypertable** — Hibernate crea la tabla con `ddl-auto: update`; ejecutar `SELECT create_hypertable('lecturas_sensor', 'timestamp')` una sola vez manualmente tras el primer arranque
-- **Spring Integration MQTT** — `MqttConfig` crea: `MqttPahoClientFactory`, `MessageChannel mqttInputChannel`, `MqttPahoMessageDrivenChannelAdapter` suscrito a los tres tópicos con wildcard `+`
-- **`@ServiceActivator(inputChannel = "mqttInputChannel")`** en `MqttMessageListener` — mismo patrón que el ISC demo, Eclipse Paho sobre Spring Integration
-- **RabbitMQ exchange tipo `topic`** — permite routing por `telemetry.alert`, `telemetry.hourly`, `telemetry.daily`; Alert Service solo se suscribe a `telemetry.alert`
-- **`LecturaSensor` es inmutable** — usar constructor privado + factory method estático `LecturaSensor.from(IngestLecturaCommand command)` en lugar de Lombok `@Builder` para mantener el value object puro
-- **`TelemetryContext` no usa `ThreadLocal`** — el command side es async (MQTT), no HTTP; el `tenantId` viaja dentro del `IngestLecturaCommand` explícitamente
-- **`LecturaMapper`** separa claramente: `LecturaSensor → LecturaEntity` (para persistencia) y `LecturaEntity → LecturaDto` (para queries); nunca `LecturaEntity` sale de la capa de infraestructura
-- **Queries con JPQL nativo** para aprovechar funciones TimescaleDB (`time_bucket`, `last`) en lugar de métodos derivados de Spring Data
+- **`LecturaSensor` es Entity, no Value Object** — tiene ID (ULID), usar `@Getter @AllArgsConstructor`, no `@Value`
+- **`@Value` de Lombok** — solo para Commands, Queries y Events que no tienen ID propio
+- **`LecturaEntity` en `infrastructure/persistence/`** — los decoradores JPA (`@Entity`, `@Column`) son detalles de infraestructura que no pertenecen al dominio
+- **`LecturaSensor` tiene comportamiento** — `esCritica()`, `esAgregadoHorario()`, `esAgregadoDiario()` evitan clases anémicas y centralizan la lógica en el dominio
+- **TimescaleDB hypertable** — `SELECT create_hypertable('lecturas_sensor', 'timestamp', if_not_exists => TRUE)` una sola vez tras el primer arranque
+- **`hibernate.jdbc.time_zone: UTC`** — todos los campos `Instant` se almacenan en UTC
+- **`TenantContext` solo en query side** — el command side (MQTT) es async; `tenantId` viaja dentro del comando
+- **Queries con SQL nativo** — `DISTINCT ON` de PostgreSQL para eficiencia en TimescaleDB
