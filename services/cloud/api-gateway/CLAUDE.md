@@ -13,26 +13,49 @@ No tiene base de datos propia — solo enruta y valida.
 
 ---
 
+## Decisión de Arquitectura: Rutas en Código Java (no en YAML)
+
+Spring Cloud Gateway Server **WebMVC** (no reactivo/WebFlux) no soporta declarar
+filtros custom referenciándolos por nombre en `application.yaml` — a diferencia
+de la variante reactiva clásica de Spring Cloud Gateway. La única forma de aplicar
+un `HandlerFilterFunction` propio (como la validación de JWT) es definiendo las
+rutas como beans `RouterFunction<ServerResponse>` en Java.
+
+Por eso, **todas las rutas viven en `RouteConfig.java`**, no en `application.yaml`.
+El `application.yaml` ya no contiene la sección `spring.cloud.gateway.mvc.routes`.
+
+La portabilidad entre entornos (local → K3s test → K3s producción) se mantiene
+igual que con YAML: los hosts de cada microservicio se inyectan vía `@Value`
+con variables de entorno y valor por defecto `localhost`, igual que antes.
+
+---
+
 ## Dependencias Maven
 
 ```xml
 <dependencies>
     <dependency>
-        <groupId>org.springframework.cloud</groupId>
-        <artifactId>spring-cloud-starter-gateway-server-webmvc</artifactId>
-    </dependency>
-    <dependency>
-        <groupId>org.springframework.boot</groupId>
-        <artifactId>spring-boot-starter-security</artifactId>
-    </dependency>
-    <dependency>
         <groupId>org.springframework.boot</groupId>
         <artifactId>spring-boot-starter-actuator</artifactId>
+    </dependency>
+    <dependency>
+        <groupId>org.springframework.cloud</groupId>
+        <artifactId>spring-cloud-starter-gateway-server-webmvc</artifactId>
     </dependency>
     <dependency>
         <groupId>org.projectlombok</groupId>
         <artifactId>lombok</artifactId>
         <optional>true</optional>
+    </dependency>
+    <dependency>
+        <groupId>org.springframework.boot</groupId>
+        <artifactId>spring-boot-starter-test</artifactId>
+        <scope>test</scope>
+    </dependency>
+    <!-- JWT validation en el gateway -->
+    <dependency>
+        <groupId>org.springframework.boot</groupId>
+        <artifactId>spring-boot-starter-security</artifactId>
     </dependency>
     <dependency>
         <groupId>io.jsonwebtoken</groupId>
@@ -53,12 +76,17 @@ No tiene base de datos propia — solo enruta y valida.
     </dependency>
 </dependencies>
 
+<properties>
+    <java.version>21</java.version>
+    <spring-cloud.version>2025.0.2</spring-cloud.version>
+</properties>
+
 <dependencyManagement>
     <dependencies>
         <dependency>
             <groupId>org.springframework.cloud</groupId>
             <artifactId>spring-cloud-dependencies</artifactId>
-            <version>2025.0.2</version>
+            <version>${spring-cloud.version}</version>
             <type>pom</type>
             <scope>import</scope>
         </dependency>
@@ -66,23 +94,30 @@ No tiene base de datos propia — solo enruta y valida.
 </dependencyManagement>
 ```
 
+> Spring Cloud 2025.0.2 está alineado con Spring Boot 3.5.13; el proyecto usa
+> Spring Boot 3.5.14 (patch superior). Diferencia de patch sin incompatibilidad
+> conocida, pero anotada aquí por si surge algún conflicto de versión transitiva.
+
 ---
 
-## Rutas Configuradas
+## Rutas Configuradas (en código, no en YAML)
 
-| Ruta | Servicio destino | Puerto |
-|---|---|---|
-| `/api/auth/**` | auth-service | 8081 |
-| `/api/farms/**` | farm-service | 8082 |
-| `/api/devices/**` | device-service | 8083 |
-| `/api/telemetry/**` | telemetry-service | 8084 |
-| `/api/alerts/**` | alert-service | 8085 |
-| `/api/models/**` | ai-model-service | 8086 |
+| Ruta | Servicio destino | Puerto | Bean en RouteConfig |
+|---|---|---|---|
+| `/api/auth/**` | auth-service | 8081 | `authServiceRoute()` |
+| `/api/farms/**` | farm-service | 8082 | `farmServiceRoute()` |
+| `/api/devices/**` | device-service | 8083 | `deviceServiceRoute()` |
+| `/api/telemetry/**` | telemetry-service | 8084 | `telemetryServiceRoute()` |
+| `/api/alerts/**` | alert-service | 8085 | `alertServiceRoute()` |
+| `/api/models/**` | ai-model-service | 8086 | `aiModelServiceRoute()` |
 
-**Rutas públicas** (no requieren JWT):
+**Rutas públicas** (no requieren JWT, definidas en `JwtAuthFilterFunction.PUBLIC_PATHS`):
 - `POST /api/auth/register`
 - `POST /api/auth/login`
 - `GET /actuator/health`
+
+`/actuator/**` no se reenvía a ningún microservicio — lo expone Spring Boot
+Actuator directamente en el propio Gateway (puerto 8080).
 
 ---
 
@@ -92,12 +127,10 @@ No tiene base de datos propia — solo enruta y valida.
 es.upv.ditmar.agricloud.gateway/
 ├── ApiGatewayApplication.java
 ├── config/
-│   ├── SecurityConfig.java         — configura rutas públicas y privadas
-│   ├── GatewayConfig.java          — filtros globales de las rutas
-│   └── JwtConfig.java              — propiedades JWT desde application.yaml
+│   ├── RouteConfig.java            — define las 6 rutas como beans RouterFunction
+│   └── SecurityConfig.java         — Spring Security en modo permitAll (JWT lo gestiona el filtro de Gateway)
 ├── filter/
-│   ├── JwtAuthFilter.java          — valida JWT + extrae tenantId + añade X-Tenant-ID header
-│   └── RateLimitFilter.java        — limita peticiones por IP (opcional)
+│   └── JwtAuthFilterFunction.java  — HandlerFilterFunction: valida JWT + añade headers X-Tenant-ID/X-User-Id/X-User-Rol
 └── security/
     └── JwtService.java             — valida token y extrae claims (tenantId, rol, sub)
 ```
@@ -112,18 +145,20 @@ Cliente (Angular)
 GET /api/farms/fincas
 Authorization: Bearer <JWT>
     ↓
-API Gateway — JwtAuthFilter
-├── ¿Token presente? → NO → 401 Unauthorized
-├── ¿Token válido? → NO → 401 Unauthorized
-├── ¿Token expirado? → SI → 401 Unauthorized
-└── Token OK → extrae claims
+RouteConfig — RouterFunction farmServiceRoute()
+    ↓
+JwtAuthFilterFunction.filter(request, next)
+├── ¿Ruta pública? → SÍ → next.handle(request) sin validar
+├── ¿Header Authorization ausente o sin "Bearer "? → 401 (respuesta directa, sin next)
+├── ¿Token inválido/expirado (JwtException)? → 401 (respuesta directa, sin next)
+└── Token OK → construye ServerRequest mutada con headers:
+        X-Tenant-ID: {tenantId del JWT}
+        X-User-Id: {sub del JWT}
+        X-User-Rol: {rol del JWT}
         ↓
-Añade headers:
-    X-Tenant-ID: {tenantId del JWT}
-    X-User-Id: {sub del JWT}
-    X-User-Rol: {rol del JWT}
+    next.handle(mutatedRequest)
         ↓
-Reenvía a farm-service:8082/api/farms/fincas
+HandlerFunctions.http("http://farm-service-host:8082") reenvía la petición mutada
         ↓
 farm-service lee X-Tenant-ID y filtra datos
         ↓
@@ -132,85 +167,265 @@ Response → Cliente
 
 ---
 
-## Implementación JwtAuthFilter
+## JwtService
 
 ```java
+package es.upv.ditmar.agricloud.gateway.security;
+
+import io.jsonwebtoken.Claims;
+import io.jsonwebtoken.JwtException;
+import io.jsonwebtoken.Jwts;
+import io.jsonwebtoken.security.Keys;
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.stereotype.Service;
+
+import java.nio.charset.StandardCharsets;
+import javax.crypto.SecretKey;
+
+@Service
+public class JwtService {
+
+    private final SecretKey secretKey;
+
+    public JwtService(@Value("${jwt.secret}") String secret) {
+        this.secretKey = Keys.hmacShaKeyFor(secret.getBytes(StandardCharsets.UTF_8));
+    }
+
+    public Claims validateAndExtract(String token) throws JwtException {
+        return Jwts.parser()
+                .verifyWith(secretKey)
+                .build()
+                .parseSignedClaims(token)
+                .getPayload();
+    }
+
+    public String extractTenantId(Claims claims) {
+        return claims.get("tenantId", String.class);
+    }
+
+    public String extractRol(Claims claims) {
+        return claims.get("rol", String.class);
+    }
+
+    public String extractUserId(Claims claims) {
+        return claims.getSubject();
+    }
+}
+```
+
+Paridad total con el `JwtService` de `auth-service`: mismo algoritmo HMAC, mismo
+formato de claims (`tenantId`, `rol`, `sub`), mismo `jwt.secret` por variable de
+entorno. El Gateway solo valida — nunca genera tokens.
+
+---
+
+## JwtAuthFilterFunction
+
+```java
+package es.upv.ditmar.agricloud.gateway.filter;
+
+import es.upv.ditmar.agricloud.gateway.security.JwtService;
+import io.jsonwebtoken.Claims;
+import io.jsonwebtoken.JwtException;
+import org.springframework.http.MediaType;
+import org.springframework.stereotype.Component;
+import org.springframework.web.servlet.function.HandlerFilterFunction;
+import org.springframework.web.servlet.function.HandlerFunction;
+import org.springframework.web.servlet.function.ServerRequest;
+import org.springframework.web.servlet.function.ServerResponse;
+
+import java.util.List;
+
 @Component
-public class JwtAuthFilter implements Filter {
+public class JwtAuthFilterFunction implements HandlerFilterFunction<ServerResponse, ServerResponse> {
 
-    @Autowired
-    private JwtService jwtService;
-
-    // Rutas que NO requieren JWT
     private static final List<String> PUBLIC_PATHS = List.of(
-        "/api/auth/register",
-        "/api/auth/login",
-        "/actuator/health"
+            "/api/auth/register",
+            "/api/auth/login",
+            "/actuator/health"
     );
 
+    private final JwtService jwtService;
+
+    public JwtAuthFilterFunction(JwtService jwtService) {
+        this.jwtService = jwtService;
+    }
+
     @Override
-    public void doFilter(ServletRequest request, ServletResponse response, FilterChain chain) {
-        HttpServletRequest httpRequest = (HttpServletRequest) request;
-        HttpServletResponse httpResponse = (HttpServletResponse) response;
+    public ServerResponse filter(ServerRequest request, HandlerFunction<ServerResponse> next) throws Exception {
+        String path = request.path();
 
-        String path = httpRequest.getRequestURI();
-
-        // Rutas públicas — pasar sin validar
-        if (PUBLIC_PATHS.stream().anyMatch(path::startsWith)) {
-            chain.doFilter(request, response);
-            return;
+        if (isPublicPath(path)) {
+            return next.handle(request);
         }
 
-        // Extraer token del header Authorization
-        String authHeader = httpRequest.getHeader("Authorization");
+        String authHeader = request.headers().firstHeader("Authorization");
         if (authHeader == null || !authHeader.startsWith("Bearer ")) {
-            httpResponse.setStatus(HttpServletResponse.SC_UNAUTHORIZED);
-            return;
+            return unauthorized("Falta el header Authorization con Bearer token");
         }
 
         String token = authHeader.substring(7);
 
         try {
             Claims claims = jwtService.validateAndExtract(token);
-            // Añadir claims como headers para los microservicios downstream
-            MutableHttpServletRequest mutableRequest = new MutableHttpServletRequest(httpRequest);
-            mutableRequest.putHeader("X-Tenant-ID", claims.get("tenantId", String.class));
-            mutableRequest.putHeader("X-User-Id", claims.getSubject());
-            mutableRequest.putHeader("X-User-Rol", claims.get("rol", String.class));
-            chain.doFilter(mutableRequest, response);
+
+            ServerRequest mutatedRequest = ServerRequest.from(request)
+                    .header("X-Tenant-ID", jwtService.extractTenantId(claims))
+                    .header("X-User-Id", jwtService.extractUserId(claims))
+                    .header("X-User-Rol", jwtService.extractRol(claims))
+                    .build();
+
+            return next.handle(mutatedRequest);
+
         } catch (JwtException e) {
-            httpResponse.setStatus(HttpServletResponse.SC_UNAUTHORIZED);
+            return unauthorized("Token JWT inválido o expirado");
         }
     }
+
+    private boolean isPublicPath(String path) {
+        return PUBLIC_PATHS.stream().anyMatch(path::startsWith);
+    }
+
+    private ServerResponse unauthorized(String mensaje) throws Exception {
+        return ServerResponse.status(401)
+                .contentType(MediaType.APPLICATION_JSON)
+                .body(new ErrorBody("UNAUTHORIZED", mensaje));
+    }
+
+    private record ErrorBody(String code, String message) {}
 }
 ```
+
+**Por qué no usa `@RestControllerAdvice`/excepciones para el 401:** en Gateway
+Server MVC, las excepciones lanzadas dentro de un `HandlerFilterFunction` no son
+interceptadas por `@RestControllerAdvice` de forma fiable, porque las rutas no
+pasan por el `DispatcherServlet` con controladores anotados tradicionales. Por
+eso el filtro construye y devuelve el `ServerResponse.status(401)` directamente,
+cortando la cadena sin llamar a `next.handle(...)`, en vez de lanzar una excepción.
+
+**Por qué `HandlerFilterFunction` y no un filtro "before" puro
+(`Function<ServerRequest, ServerRequest>`):** un filtro "before" solo puede
+transformar la request, no puede cortar la cadena ni devolver una respuesta de
+error — no sirve para devolver 401. `HandlerFilterFunction` da acceso a `next`,
+permitiendo decidir si continuar o responder directamente.
 
 ---
 
-## Implementación JwtService
+## RouteConfig
 
 ```java
-@Service
-public class JwtService {
+package es.upv.ditmar.agricloud.gateway.config;
 
-    @Value("${jwt.secret}")
-    private String secret;
+import es.upv.ditmar.agricloud.gateway.filter.JwtAuthFilterFunction;
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.cloud.gateway.server.mvc.handler.HandlerFunctions;
+import org.springframework.context.annotation.Bean;
+import org.springframework.context.annotation.Configuration;
+import org.springframework.web.servlet.function.RequestPredicates;
+import org.springframework.web.servlet.function.RouterFunction;
+import org.springframework.web.servlet.function.RouterFunctions;
+import org.springframework.web.servlet.function.ServerResponse;
 
-    public Claims validateAndExtract(String token) {
-        return Jwts.parser()
-            .verifyWith(Keys.hmacShaKeyFor(secret.getBytes(StandardCharsets.UTF_8)))
-            .build()
-            .parseSignedClaims(token)
-            .getPayload();
+@Configuration
+public class RouteConfig {
+
+    @Value("${AUTH_SERVICE_HOST:localhost}")
+    private String authServiceHost;
+
+    @Value("${FARM_SERVICE_HOST:localhost}")
+    private String farmServiceHost;
+
+    @Value("${DEVICE_SERVICE_HOST:localhost}")
+    private String deviceServiceHost;
+
+    @Value("${TELEMETRY_SERVICE_HOST:localhost}")
+    private String telemetryServiceHost;
+
+    @Value("${ALERT_SERVICE_HOST:localhost}")
+    private String alertServiceHost;
+
+    @Value("${AI_MODEL_SERVICE_HOST:localhost}")
+    private String aiModelServiceHost;
+
+    private final JwtAuthFilterFunction jwtAuthFilterFunction;
+
+    public RouteConfig(JwtAuthFilterFunction jwtAuthFilterFunction) {
+        this.jwtAuthFilterFunction = jwtAuthFilterFunction;
+    }
+
+    @Bean
+    public RouterFunction<ServerResponse> authServiceRoute() {
+        return RouterFunctions.route()
+                .route(RequestPredicates.path("/api/auth/**"),
+                        HandlerFunctions.http("http://" + authServiceHost + ":8081"))
+                .filter(jwtAuthFilterFunction)
+                .build();
+    }
+
+    @Bean
+    public RouterFunction<ServerResponse> farmServiceRoute() {
+        return RouterFunctions.route()
+                .route(RequestPredicates.path("/api/farms/**"),
+                        HandlerFunctions.http("http://" + farmServiceHost + ":8082"))
+                .filter(jwtAuthFilterFunction)
+                .build();
+    }
+
+    @Bean
+    public RouterFunction<ServerResponse> deviceServiceRoute() {
+        return RouterFunctions.route()
+                .route(RequestPredicates.path("/api/devices/**"),
+                        HandlerFunctions.http("http://" + deviceServiceHost + ":8083"))
+                .filter(jwtAuthFilterFunction)
+                .build();
+    }
+
+    @Bean
+    public RouterFunction<ServerResponse> telemetryServiceRoute() {
+        return RouterFunctions.route()
+                .route(RequestPredicates.path("/api/telemetry/**"),
+                        HandlerFunctions.http("http://" + telemetryServiceHost + ":8084"))
+                .filter(jwtAuthFilterFunction)
+                .build();
+    }
+
+    @Bean
+    public RouterFunction<ServerResponse> alertServiceRoute() {
+        return RouterFunctions.route()
+                .route(RequestPredicates.path("/api/alerts/**"),
+                        HandlerFunctions.http("http://" + alertServiceHost + ":8085"))
+                .filter(jwtAuthFilterFunction)
+                .build();
+    }
+
+    @Bean
+    public RouterFunction<ServerResponse> aiModelServiceRoute() {
+        return RouterFunctions.route()
+                .route(RequestPredicates.path("/api/models/**"),
+                        HandlerFunctions.http("http://" + aiModelServiceHost + ":8086"))
+                .filter(jwtAuthFilterFunction)
+                .build();
     }
 }
 ```
+
+Cada ruta es un bean `RouterFunction` independiente — Spring Cloud Gateway MVC
+los combina automáticamente, no requiere registro manual en una lista.
 
 ---
 
 ## SecurityConfig
 
 ```java
+package es.upv.ditmar.agricloud.gateway.config;
+
+import org.springframework.context.annotation.Bean;
+import org.springframework.context.annotation.Configuration;
+import org.springframework.security.config.annotation.web.builders.HttpSecurity;
+import org.springframework.security.config.annotation.web.configuration.EnableWebSecurity;
+import org.springframework.security.config.http.SessionCreationPolicy;
+import org.springframework.security.web.SecurityFilterChain;
+
 @Configuration
 @EnableWebSecurity
 public class SecurityConfig {
@@ -222,25 +437,37 @@ public class SecurityConfig {
             .sessionManagement(session ->
                 session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
             .authorizeHttpRequests(auth -> auth
-                .requestMatchers("/api/auth/register", "/api/auth/login").permitAll()
-                .requestMatchers("/actuator/**").permitAll()
-                .anyRequest().authenticated()
-            );
+                .anyRequest().permitAll()
+            )
+            .httpBasic(httpBasic -> httpBasic.disable())
+            .formLogin(formLogin -> formLogin.disable());
+
         return http.build();
     }
 }
 ```
+
+**Por qué `permitAll()` en todo:** la autorización real la hace
+`JwtAuthFilterFunction` dentro de la cadena de Gateway MVC (RouterFunction), no
+Spring Security. Poner `anyRequest().authenticated()` aquí exigiría un mecanismo
+de autenticación de Spring Security que no existe en este proyecto (no hay
+`UserDetailsService` ni `AuthenticationProvider`), y todas las peticiones
+fallarían con 403 antes de llegar siquiera a las rutas del Gateway. Este
+`SecurityConfig` solo desactiva las protecciones por defecto (CSRF, sesiones,
+login form) que no aplican a un gateway stateless.
 
 ---
 
 ## Reglas de Negocio
 
 1. **Stateless** — sin sesiones, solo JWT
-2. **Rutas públicas** — `/api/auth/register`, `/api/auth/login` y `/actuator/health` no requieren JWT
+2. **Rutas públicas** — `/api/auth/register`, `/api/auth/login` y `/actuator/health` no requieren JWT (lista en `JwtAuthFilterFunction.PUBLIC_PATHS`)
 3. **Header `X-Tenant-ID`** — se añade en TODAS las peticiones autenticadas — los microservicios confían en él
 4. **No almacena datos** — no tiene BD propia
-5. **El JWT secret debe coincidir** con el de `auth-service` — ambos usan la misma clave
+5. **El JWT secret debe coincidir** con el de `auth-service` — ambos usan la misma clave (`JWT_SECRET`)
 6. **No usa ULID** — no tiene entidades JPA
+7. **Las rutas viven en código Java (`RouteConfig`), no en YAML** — necesario para poder aplicar `JwtAuthFilterFunction` como filtro custom; Gateway MVC no soporta filtros custom declarados por nombre en `application.yaml`
+8. **Portabilidad entre entornos vía variables de entorno** — cada host de microservicio se inyecta con `@Value("${X_SERVICE_HOST:localhost}")`; cambiar de entorno (local → K3s test → K3s producción) no requiere recompilar, solo definir las variables de entorno correspondientes en el Deployment de K8s
 
 ---
 
@@ -253,34 +480,6 @@ server:
 spring:
   application:
     name: api-gateway
-  cloud:
-    gateway:
-      mvc:
-        routes:
-          - id: auth-service
-            uri: http://${AUTH_SERVICE_HOST:localhost}:8081
-            predicates:
-              - Path=/api/auth/**
-          - id: farm-service
-            uri: http://${FARM_SERVICE_HOST:localhost}:8082
-            predicates:
-              - Path=/api/farms/**
-          - id: device-service
-            uri: http://${DEVICE_SERVICE_HOST:localhost}:8083
-            predicates:
-              - Path=/api/devices/**
-          - id: telemetry-service
-            uri: http://${TELEMETRY_SERVICE_HOST:localhost}:8084
-            predicates:
-              - Path=/api/telemetry/**
-          - id: alert-service
-            uri: http://${ALERT_SERVICE_HOST:localhost}:8085
-            predicates:
-              - Path=/api/alerts/**
-          - id: ai-model-service
-            uri: http://${AI_MODEL_SERVICE_HOST:localhost}:8086
-            predicates:
-              - Path=/api/models/**
 
 jwt:
   secret: ${JWT_SECRET:changeme_min32chars_random_string}
@@ -300,11 +499,19 @@ logging:
     org.springframework.cloud.gateway: INFO
 ```
 
+Ya no contiene la sección `spring.cloud.gateway.mvc.routes` — las rutas se
+definen en `RouteConfig.java`. Las variables `AUTH_SERVICE_HOST`,
+`FARM_SERVICE_HOST`, etc. ya no se leen desde el YAML; se inyectan directamente
+vía `@Value` en `RouteConfig`, pero siguen resolviéndose desde el mismo origen
+(variables de entorno del sistema, contenedor, o Pod de K3s).
+
 ---
 
 ## Notas de Implementación
 
-- Usar `MutableHttpServletRequest` (wrapper de `HttpServletRequest`) para añadir headers a la petición antes de reenviarla
-- El `JwtService` del gateway es idéntico al de `auth-service` — considera extraerlo a una librería compartida en el futuro
-- `spring-cloud-starter-gateway-server-webmvc` es la variante MVC (no reactiva) — compatible con Spring Security MVC estándar
+- `RouteConfig`, `JwtAuthFilterFunction` y `SecurityConfig` ya están implementados — ver código completo en las secciones anteriores
+- El `JwtService` del gateway es idéntico en lógica de validación al de `auth-service` — candidato a extraerse a una librería compartida en trabajo futuro, pero para el alcance del TFM se mantiene duplicado
+- `spring-cloud-starter-gateway-server-webmvc` es la variante MVC (no reactiva) — compatible con Spring Security MVC estándar, pero **incompatible con el patrón de filtros nombrados en YAML** de la variante clásica de Spring Cloud Gateway
 - No añadir `spring-boot-starter-web` — ya viene incluido en `gateway-server-webmvc`
+- Si una ruta devuelve `500` de forma inesperada al reenviar la petición, revisar si se necesita un bean `RestClient.Builder` explícito — hay casos documentados donde `HandlerFunctions.http("http://host:puerto")` requiere ese bean según la configuración de auto-configuración resuelta
+- Spring Cloud 2025.0.2 deshabilita por defecto el procesamiento de headers `X-Forwarded-*`/`Forwarded`; no afecta a este Gateway porque no se usa reenvío de IP real, pero tenerlo en cuenta si se añade esa funcionalidad más adelante
