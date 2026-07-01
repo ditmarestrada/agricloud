@@ -6,4 +6,9 @@ metadata:
   namespace: agricloud
 data:
   SPRING_PROFILES_ACTIVE: "prod"
-  # Completar en Fase 2
+  AUTH_SERVICE_HOST: "auth-service.agricloud.svc.cluster.local"
+  FARM_SERVICE_HOST: "farm-service.agricloud.svc.cluster.local"
+  DEVICE_SERVICE_HOST: "device-service.agricloud.svc.cluster.local"
+  TELEMETRY_SERVICE_HOST: "telemetry-service.agricloud.svc.cluster.local"
+  ALERT_SERVICE_HOST: "alert-service.agricloud.svc.cluster.local"
+  AI_MODEL_SERVICE_HOST: "ai-model-service.agricloud.svc.cluster.local"

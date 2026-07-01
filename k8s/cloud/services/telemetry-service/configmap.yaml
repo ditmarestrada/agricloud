@@ -6,4 +6,9 @@ metadata:
   namespace: agricloud
 data:
   SPRING_PROFILES_ACTIVE: "prod"
-  # Completar en Fase 2
+  DB_HOST: "timescaledb.agricloud-infra.svc.cluster.local"
+  DB_PORT: "5433"
+  DB_NAME: "agricloud_telemetry"
+  RABBITMQ_HOST: "rabbitmq.agricloud-infra.svc.cluster.local"
+  RABBITMQ_PORT: "5672"
+  MQTT_BROKER_URL: "tcp://emqx.agricloud-infra.svc.cluster.local:1883"

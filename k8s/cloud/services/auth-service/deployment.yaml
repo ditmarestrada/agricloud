@@ -1,4 +1,3 @@
-# Auth Service — gestión de identidad y JWT
 apiVersion: apps/v1
 kind: Deployment
 metadata:
@@ -15,14 +14,20 @@ spec:
         app: auth-service
     spec:
       serviceAccountName: agricloud-sa
+      imagePullSecrets:
+        - name: ghcr-secret
       containers:
         - name: auth-service
-          image: ghcr.io/tu-usuario-github/agricloud/auth-service:latest
+          image: ghcr.io/ditmarestrada/agricloud/auth-service:latest
           ports:
             - containerPort: 8081
           envFrom:
             - configMapRef:
                 name: auth-service-config
+            - secretRef:
+                name: db-credentials
+            - secretRef:
+                name: jwt-secret
           readinessProbe:
             httpGet:
               path: /actuator/health

@@ -6,4 +6,8 @@ metadata:
   namespace: agricloud
 data:
   SPRING_PROFILES_ACTIVE: "prod"
-  # Completar en Fase 2
+  DB_HOST: "postgres.agricloud-infra.svc.cluster.local"
+  DB_PORT: "5432"
+  DB_NAME: "agricloud_aimodel"
+  MQTT_BROKER_URL: "tcp://emqx.agricloud-infra.svc.cluster.local:1883"
+  MODELS_STORAGE_PATH: "/app/models"

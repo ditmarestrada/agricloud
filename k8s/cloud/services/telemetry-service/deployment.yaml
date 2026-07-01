@@ -15,14 +15,22 @@ spec:
         app: telemetry-service
     spec:
       serviceAccountName: agricloud-sa
+      imagePullSecrets:
+        - name: ghcr-secret
       containers:
         - name: telemetry-service
-          image: ghcr.io/tu-usuario-github/agricloud/telemetry-service:latest
+          image: ghcr.io/ditmarestrada/agricloud/telemetry-service:latest
           ports:
             - containerPort: 8084
           envFrom:
             - configMapRef:
                 name: telemetry-service-config
+            - secretRef:
+                name: timescaledb-credentials
+            - secretRef:
+                name: rabbitmq-credentials
+            - secretRef:
+                name: emqx-credentials
           readinessProbe:
             httpGet:
               path: /actuator/health

@@ -15,14 +15,20 @@ spec:
         app: alert-service
     spec:
       serviceAccountName: agricloud-sa
+      imagePullSecrets:
+        - name: ghcr-secret
       containers:
         - name: alert-service
-          image: ghcr.io/tu-usuario-github/agricloud/alert-service:latest
+          image: ghcr.io/ditmarestrada/agricloud/alert-service:latest
           ports:
             - containerPort: 8085
           envFrom:
             - configMapRef:
                 name: alert-service-config
+            - secretRef:
+                name: db-credentials
+            - secretRef:
+                name: rabbitmq-credentials
           readinessProbe:
             httpGet:
               path: /actuator/health

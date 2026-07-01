@@ -15,14 +15,18 @@ spec:
         app: farm-service
     spec:
       serviceAccountName: agricloud-sa
+      imagePullSecrets:
+        - name: ghcr-secret
       containers:
         - name: farm-service
-          image: ghcr.io/tu-usuario-github/agricloud/farm-service:latest
+          image: ghcr.io/ditmarestrada/agricloud/farm-service:latest
           ports:
             - containerPort: 8082
           envFrom:
             - configMapRef:
                 name: farm-service-config
+            - secretRef:
+                name: db-credentials
           readinessProbe:
             httpGet:
               path: /actuator/health

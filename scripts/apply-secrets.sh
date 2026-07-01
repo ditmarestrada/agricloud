@@ -67,6 +67,34 @@ kubectl create secret generic jwt-secret \
   -n agricloud --dry-run=client -o yaml | kubectl apply -f -
 ok "jwt-secret"
 
+log "DB credentials (microservicios cloud)..."
+kubectl create secret generic db-credentials \
+  --from-literal=DB_USER=$POSTGRES_USER \
+  --from-literal=DB_PASSWORD=$POSTGRES_PASSWORD \
+  -n agricloud --dry-run=client -o yaml | kubectl apply -f -
+ok "db-credentials"
+
+log "TimescaleDB credentials (microservicios cloud)..."
+kubectl create secret generic timescaledb-credentials \
+  --from-literal=DB_USER=$TIMESCALE_USER \
+  --from-literal=DB_PASSWORD=$TIMESCALE_PASSWORD \
+  -n agricloud --dry-run=client -o yaml | kubectl apply -f -
+ok "timescaledb-credentials"
+
+log "RabbitMQ credentials (microservicios cloud)..."
+kubectl create secret generic rabbitmq-credentials \
+  --from-literal=RABBITMQ_USER=$RABBITMQ_USER \
+  --from-literal=RABBITMQ_PASSWORD=$RABBITMQ_PASSWORD \
+  -n agricloud --dry-run=client -o yaml | kubectl apply -f -
+ok "rabbitmq-credentials"
+
+log "EMQX credentials (microservicios cloud)..."
+kubectl create secret generic emqx-credentials \
+  --from-literal=MQTT_USERNAME=$EMQX_CLOUD_USER \
+  --from-literal=MQTT_PASSWORD=$EMQX_CLOUD_PASSWORD \
+  -n agricloud --dry-run=client -o yaml | kubectl apply -f -
+ok "emqx-credentials"
+
 # ============================================================
 # EDGE — Infraestructura
 # ============================================================

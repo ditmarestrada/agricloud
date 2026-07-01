@@ -6,4 +6,9 @@ metadata:
   namespace: agricloud
 data:
   SPRING_PROFILES_ACTIVE: "prod"
-  # Completar en Fase 2
+  DB_HOST: "postgres.agricloud-infra.svc.cluster.local"
+  DB_PORT: "5432"
+  DB_NAME: "agricloud_alert"
+  RABBITMQ_HOST: "rabbitmq.agricloud-infra.svc.cluster.local"
+  RABBITMQ_PORT: "5672"
+  WS_ALLOWED_ORIGINS: "http://localhost:4200"

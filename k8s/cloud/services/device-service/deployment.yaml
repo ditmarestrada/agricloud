@@ -15,14 +15,18 @@ spec:
         app: device-service
     spec:
       serviceAccountName: agricloud-sa
+      imagePullSecrets:
+        - name: ghcr-secret
       containers:
         - name: device-service
-          image: ghcr.io/tu-usuario-github/agricloud/device-service:latest
+          image: ghcr.io/ditmarestrada/agricloud/device-service:latest
           ports:
             - containerPort: 8083
           envFrom:
             - configMapRef:
                 name: device-service-config
+            - secretRef:
+                name: db-credentials
           readinessProbe:
             httpGet:
               path: /actuator/health

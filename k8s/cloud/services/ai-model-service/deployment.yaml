@@ -15,17 +15,30 @@ spec:
         app: ai-model-service
     spec:
       serviceAccountName: agricloud-sa
+      imagePullSecrets:
+        - name: ghcr-secret
       containers:
         - name: ai-model-service
-          image: ghcr.io/tu-usuario-github/agricloud/ai-model-service:latest
+          image: ghcr.io/ditmarestrada/agricloud/ai-model-service:latest
           ports:
             - containerPort: 8086
           envFrom:
             - configMapRef:
                 name: ai-model-service-config
+            - secretRef:
+                name: db-credentials
+            - secretRef:
+                name: emqx-credentials
+          volumeMounts:
+            - name: models-storage
+              mountPath: /app/models
           readinessProbe:
             httpGet:
               path: /actuator/health
               port: 8086
             initialDelaySeconds: 30
             periodSeconds: 10
+      volumes:
+        - name: models-storage
+          persistentVolumeClaim:
+            claimName: ai-models-pvc
