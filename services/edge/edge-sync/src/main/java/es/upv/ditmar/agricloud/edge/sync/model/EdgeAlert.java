@@ -1,0 +1,44 @@
+package es.upv.ditmar.agricloud.edge.sync.model;
+
+import jakarta.persistence.*;
+import lombok.Data;
+
+import java.time.Instant;
+
+@Entity
+@Table(name = "edge_alerts")
+@Data
+public class EdgeAlert {
+
+    @Id
+    @Column(name = "id", updatable = false, nullable = false)
+    private String id;
+
+    @Column(name = "tenant_id", nullable = false)
+    private String tenantId;
+
+    @Column(name = "parcela_id", nullable = false)
+    private String parcelaId;
+
+    @Column(name = "device_id", nullable = false)
+    private String deviceId;
+
+    @Column(name = "tipo_sensor", nullable = false)
+    private String tipoSensor;
+
+    @Column(nullable = false)
+    private Double valor;
+
+    @Column(nullable = false)
+    private Double confianza;
+
+    @Column(name = "accion_tomada")
+    private String accionTomada;
+
+    @Column(name = "occurred_at", nullable = false)
+    private Instant occurredAt;
+
+    @Enumerated(EnumType.STRING)
+    @Column(name = "sync_estado", nullable = false)
+    private SyncEstado syncEstado;
+}

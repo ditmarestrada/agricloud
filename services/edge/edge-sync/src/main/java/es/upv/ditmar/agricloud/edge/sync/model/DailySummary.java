@@ -1,0 +1,44 @@
+package es.upv.ditmar.agricloud.edge.sync.model;
+
+import jakarta.persistence.*;
+import lombok.Data;
+
+import java.time.Instant;
+
+@Entity
+@Table(name = "daily_summaries")
+@Data
+public class DailySummary {
+
+    @Id
+    @Column(name = "id", updatable = false, nullable = false)
+    private String id;
+
+    @Column(name = "tenant_id", nullable = false)
+    private String tenantId;
+
+    @Column(name = "parcela_id", nullable = false)
+    private String parcelaId;
+
+    @Column(name = "dat_start", nullable = false)
+    private Instant dayStart;
+
+    @Column(name = "humedad_media")
+    private Double humedadMedia;
+
+    @Column(name = "temperatura_media")
+    private Double temperaturaMedia;
+
+    @Column(name = "lecturas_recibidas")
+    private Integer lecturasRecibidas;
+
+    @Column(name = "alertas_criticas")
+    private Integer alertasCriticas;
+
+    @Column(name = "riegos_ejecutados")
+    private Integer riegosEjecutados;
+
+    @Enumerated(EnumType.STRING)
+    @Column(name = "sync_estado", nullable = false)
+    private SyncEstado syncEstado;
+}
