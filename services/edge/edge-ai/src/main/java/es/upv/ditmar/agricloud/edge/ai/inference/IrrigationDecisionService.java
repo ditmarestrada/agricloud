@@ -1,10 +1,11 @@
 package es.upv.ditmar.agricloud.edge.ai.inference;
 
 import es.upv.ditmar.agricloud.edge.ai.dto.InternalReadingEvent;
-import es.upv.ditmar.agricloud.edge.ai.model.EdgeAlert;
+import es.upv.ditmar.agricloud.edge.ai.model.*;
 import es.upv.ditmar.agricloud.edge.ai.mqtt.ActuatorCommandPublisher;
 import es.upv.ditmar.agricloud.edge.ai.mqtt.AlertPublisher;
 import es.upv.ditmar.agricloud.edge.ai.repository.EdgeAlertRepository;
+import es.upv.ditmar.agricloud.edge.ai.repository.IrrigationDecisionRepository;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
@@ -17,6 +18,7 @@ public class IrrigationDecisionService {
 
     private final InferenceEngine inferenceEngine;
     private final EdgeAlertRepository edgeAlertRepository;
+    private final IrrigationDecisionRepository irrigationDecisionRepository;
     private final ActuatorCommandPublisher actuatorCommandPublisher;
     private final AlertPublisher alertPublisher;
 
@@ -43,20 +45,27 @@ public class IrrigationDecisionService {
                         .build();
                 edgeAlertRepository.save(alert);
 
-                // 2. Comando al actuador
+                // 2. Persistir decisión de riego
+                persistirDecision(event, result, DecisionRiego.CRITICO);
+
+                // 3. Comando al actuador
                 actuatorCommandPublisher.publish(
                         event.getTenantId(), event.getFincaId(),
                         event.getParcelaId(), event.getDeviceId(),
                         "RIEGO_ON", result.getDuracionMinutos(),
                         event.getOccurredAt());
 
-                // 3. Alerta hacia Edge Sync
+                // 4. Alerta hacia Edge Sync
                 alertPublisher.publish(event, result.getConfianza());
 
                 log.warn("CRÍTICO — device={} valor={} — riego activado {} min",
                         event.getDeviceId(), event.getValor(), result.getDuracionMinutos());
             }
             case REGAR -> {
+                // 1. Persistir decisión de riego
+                persistirDecision(event, result, DecisionRiego.REGAR);
+
+                // 2. Comando al actuador
                 actuatorCommandPublisher.publish(
                         event.getTenantId(), event.getFincaId(),
                         event.getParcelaId(), event.getDeviceId(),
@@ -69,5 +78,20 @@ public class IrrigationDecisionService {
             case NO_REGAR ->
                     log.debug("NO_REGAR — device={} valor={}", event.getDeviceId(), event.getValor());
         }
+    }
+
+    private void persistirDecision(InternalReadingEvent event,
+                                   IrrigationResult result,
+                                   DecisionRiego decision) {
+        IrrigationDecision irrigationDecision = IrrigationDecision.builder()
+                .tenantId(event.getTenantId())
+                .parcelaId(event.getParcelaId())
+                .deviceId(event.getDeviceId())
+                .decision(decision)
+                .duracionMinutos(result.getDuracionMinutos())
+                .confianza(result.getConfianza())
+                .occurredAt(event.getOccurredAt())
+                .build();
+        irrigationDecisionRepository.save(irrigationDecision);
     }
 }

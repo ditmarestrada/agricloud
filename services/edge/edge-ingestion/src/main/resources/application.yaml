@@ -23,8 +23,9 @@ mqtt:
     client-id: edge-ingestion-${random.uuid}
     username: ${MQTT_USERNAME:}
     password: ${MQTT_PASSWORD:}
-  topics:
-    sensor: /field/#
+  topics:    
+    sensor-input: field/#
+    internal-output: edge/internal
 
 management:
   endpoints:

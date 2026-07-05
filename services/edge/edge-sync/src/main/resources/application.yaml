@@ -30,16 +30,27 @@ mqtt:
       username: ${MQTT_CLOUD_USERNAME:}
       password: ${MQTT_CLOUD_PASSWORD:}
   topics:
-    alerts: /edge/{tenantId}/alerts/critical
-    aggregates: /edge/{tenantId}/aggregates/hourly
-    summary: /edge/{tenantId}/summary/daily
-    ota-update: /cloud/{tenantId}/model/update
-    ota-deploy: /cloud/{tenantId}/model/deploy
+    local:
+      alert-input: edge/internal/+/+/alert/critical
+    cloud:
+      alert-output: edge/{tenantId}/alerts/critical
+      hourly-output: edge/{tenantId}/aggregates/hourly
+      daily-output: edge/{tenantId}/summary/daily
+      ota-update: cloud/+/model/update
+      ota-deploy: cloud/+/model/deploy
 
+connectivity:
+  check-interval-ms: ${CONNECTIVITY_CHECK_MS:30000}
+  
 sync:
-  interval-seconds: ${SYNC_INTERVAL_SECONDS:3600}
   retry-attempts: ${SYNC_RETRY_ATTEMPTS:3}
+  hourly-cron: "0 0 * * * *"    # cada hora en punto
+  daily-cron: "0 5 0 * * *"     # cada día a las 00:05
 
+ota:
+  models-path: ${OTA_MODELS_PATH:/models}
+  edge-ai-url: ${EDGE_AI_URL:http://localhost:9082}
+  
 management:
   endpoints:
     web:

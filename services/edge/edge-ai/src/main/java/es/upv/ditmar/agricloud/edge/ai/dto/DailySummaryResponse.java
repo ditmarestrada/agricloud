@@ -17,6 +17,7 @@ public class DailySummaryResponse {
     private Double temperaturaMedia;
     private Integer lecturasRecibidas;
     private Integer alertasCriticas;
-    private Integer riegosEjecutados;
+    private Integer riegosNormales;
+    private Integer riegosUrgentes;
     private SyncEstado syncEstado;
 }

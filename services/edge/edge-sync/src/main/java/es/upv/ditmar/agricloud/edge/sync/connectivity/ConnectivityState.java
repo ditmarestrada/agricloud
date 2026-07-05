@@ -9,7 +9,7 @@ import java.util.concurrent.atomic.AtomicBoolean;
 public class ConnectivityState {
 
     private final AtomicBoolean online = new AtomicBoolean(false);
-    private Instant inicioOffline;
+    private volatile Instant inicioOffline;
 
     public boolean isOnline() {
         return online.get();

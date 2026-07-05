@@ -100,7 +100,8 @@ public class EdgeAiController {
                         .temperaturaMedia(d.getTemperaturaMedia())
                         .lecturasRecibidas(d.getLecturasRecibidas())
                         .alertasCriticas(d.getAlertasCriticas())
-                        .riegosEjecutados(d.getRiegosEjecutados())
+                        .riegosNormales(d.getRiegosNormales())
+                        .riegosUrgentes(d.getRiegosUrgentes())
                         .syncEstado(d.getSyncEstado())
                         .build())
                 .toList();

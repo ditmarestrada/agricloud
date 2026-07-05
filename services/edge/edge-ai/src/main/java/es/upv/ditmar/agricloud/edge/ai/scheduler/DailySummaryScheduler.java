@@ -2,10 +2,12 @@ package es.upv.ditmar.agricloud.edge.ai.scheduler;
 
 import es.upv.ditmar.agricloud.edge.ai.accumulator.ParcelaAccumulator;
 import es.upv.ditmar.agricloud.edge.ai.model.DailySummary;
+import es.upv.ditmar.agricloud.edge.ai.model.DecisionRiego;
 import es.upv.ditmar.agricloud.edge.ai.model.TipoSensor;
 import es.upv.ditmar.agricloud.edge.ai.repository.DailySummaryRepository;
 import es.upv.ditmar.agricloud.edge.ai.repository.EdgeAlertRepository;
 import es.upv.ditmar.agricloud.edge.ai.repository.HourlyAggregateRepository;
+import es.upv.ditmar.agricloud.edge.ai.repository.IrrigationDecisionRepository;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.scheduling.annotation.Scheduled;
@@ -24,6 +26,7 @@ public class DailySummaryScheduler {
     private final HourlyAggregateRepository hourlyAggregateRepository;
     private final EdgeAlertRepository edgeAlertRepository;
     private final DailySummaryRepository dailySummaryRepository;
+    private final IrrigationDecisionRepository irrigationDecisionRepository;
 
     @Scheduled(cron = "${scheduling.daily-cron}")
     @Transactional
@@ -48,6 +51,14 @@ public class DailySummaryScheduler {
             long alertasCriticas = edgeAlertRepository.countByParcelaIdAndOccurredAtBetween(
                     key.parcelaId(), dayStart, dayEnd);
 
+            long riegosNormales = irrigationDecisionRepository
+                    .countByParcelaIdAndDecisionAndOccurredAtBetween(
+                            key.parcelaId(), DecisionRiego.REGAR, dayStart, dayEnd);
+
+            long riegosUrgentes = irrigationDecisionRepository
+                    .countByParcelaIdAndDecisionAndOccurredAtBetween(
+                            key.parcelaId(), DecisionRiego.CRITICO, dayStart, dayEnd);
+
             DailySummary summary = DailySummary.builder()
                     .tenantId(key.tenantId())
                     .parcelaId(key.parcelaId())
@@ -56,7 +67,8 @@ public class DailySummaryScheduler {
                     .temperaturaMedia(temperaturaMedia)
                     .lecturasRecibidas(lecturasRecibidas != null ? lecturasRecibidas : 0)
                     .alertasCriticas((int) alertasCriticas)
-                    .riegosEjecutados(0)
+                    .riegosNormales((int) riegosNormales)
+                    .riegosUrgentes((int) riegosUrgentes)
                     .build();
 
             dailySummaryRepository.save(summary);

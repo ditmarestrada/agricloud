@@ -42,8 +42,11 @@ public class DailySummary {
     @Column(name = "alertas_criticas")
     private Integer alertasCriticas;
 
-    @Column(name = "riegos_ejecutados")
-    private Integer riegosEjecutados;
+    @Column(name = "riegos_normales")
+    private Integer riegosNormales;
+
+    @Column(name = "riegos_urgentes")
+    private Integer riegosUrgentes;
 
     @Enumerated(EnumType.STRING)
     @Column(name = "sync_estado", nullable = false)

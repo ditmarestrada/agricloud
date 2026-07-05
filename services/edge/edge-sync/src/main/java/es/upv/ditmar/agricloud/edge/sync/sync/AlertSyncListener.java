@@ -1,7 +1,6 @@
 package es.upv.ditmar.agricloud.edge.sync.sync;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
-import es.upv.ditmar.agricloud.edge.sync.model.SyncEstado;
 import es.upv.ditmar.agricloud.edge.sync.repository.EdgeAlertRepository;
 import es.upv.ditmar.agricloud.edge.sync.service.SyncLogService;
 import es.upv.ditmar.agricloud.edge.sync.model.TipoSync;
@@ -19,8 +18,8 @@ import java.util.Map;
 @RequiredArgsConstructor
 public class AlertSyncListener {
 
-    private final PublishToCloudService publishToCloudService;
     private final EdgeAlertRepository edgeAlertRepository;
+    private final PublishToCloudService publishToCloudService;
     private final SyncLogService syncLogService;
     private final ObjectMapper objectMapper;
 
@@ -34,11 +33,18 @@ public class AlertSyncListener {
         try {
             Map<?, ?> alertMap = objectMapper.readValue(payload, Map.class);
             String tenantId = (String) alertMap.get("tenantId");
+            String alertId = (String) alertMap.get("id");
 
             var syncLog = syncLogService.iniciar(TipoSync.ALERT,
                     "Alerta tiempo real tópico=" + topic);
 
             publishToCloudService.publishAlert(tenantId, alertMap);
+
+            // Marcar como sincronizada para evitar duplicado en SyncOrchestrator
+            if (alertId != null) {
+                edgeAlertRepository.markAsSynced(List.of(alertId));
+            }
+            
             syncLogService.completar(syncLog, 1);
 
             log.info("Alerta reenviada a cloud — tenantId={}", tenantId);
