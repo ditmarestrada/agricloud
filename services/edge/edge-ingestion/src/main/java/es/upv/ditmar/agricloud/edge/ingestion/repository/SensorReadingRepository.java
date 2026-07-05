@@ -42,7 +42,7 @@ public interface SensorReadingRepository extends JpaRepository<SensorReading, St
     @Query("UPDATE SensorReading r SET r.syncEstado = 'SINCRONIZADO' WHERE r.id IN :ids")
     int markAsSynced(@Param("ids") List<String> ids);
 
-    Optional<SensorReading> findTopByOrderByCreatedAtDesc();
+    Optional<SensorReading> findTopByOrderByOccurredAtDesc();
 
     long countBySyncEstado(SyncEstado syncEstado);
 

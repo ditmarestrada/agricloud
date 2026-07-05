@@ -20,7 +20,7 @@ public class DailySummary {
     @Column(name = "parcela_id", nullable = false)
     private String parcelaId;
 
-    @Column(name = "dat_start", nullable = false)
+    @Column(name = "day_start", nullable = false)
     private Instant dayStart;
 
     @Column(name = "humedad_media")

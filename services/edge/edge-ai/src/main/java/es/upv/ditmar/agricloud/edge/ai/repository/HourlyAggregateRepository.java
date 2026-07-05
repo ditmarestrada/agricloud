@@ -13,40 +13,35 @@ import java.util.List;
 
 public interface HourlyAggregateRepository extends JpaRepository<HourlyAggregate, String> {
 
+    interface DailySummaryProjection {
+        String getTenantId();
+        String getParcelaId();
+        Double getHumedadMedia();
+        Double getTemperaturaMedia();
+        Integer getLecturasRecibidas();
+    }
+
     List<HourlyAggregate> findBySyncEstadoOrderByPeriodStartAsc(SyncEstado syncEstado);
 
     List<HourlyAggregate> findByParcelaIdAndTipoSensor(String parcelaId, TipoSensor tipoSensor);
-
-    List<HourlyAggregate> findByParcelaIdAndPeriodStartBetween(
-            String parcelaId, Instant desde, Instant hasta);
 
     @Modifying
     @Query("UPDATE HourlyAggregate h SET h.syncEstado = 'SINCRONIZADO' WHERE h.id IN :ids")
     int markAsSynced(@Param("ids") List<String> ids);
 
     @Query("""
-            SELECT AVG(h.valorMedio) FROM HourlyAggregate h
-            WHERE h.parcelaId = :parcelaId
-            AND h.tipoSensor = :tipoSensor
-            AND h.periodStart >= :desde
+            SELECT
+                h.tenantId as tenantId,
+                h.parcelaId as parcelaId,
+                AVG(CASE WHEN h.tipoSensor = 'HUMEDAD_SUELO' THEN h.valorMedio END) as humedadMedia,
+                AVG(CASE WHEN h.tipoSensor = 'TEMPERATURA' THEN h.valorMedio END) as temperaturaMedia,
+                SUM(h.numLecturas) as lecturasRecibidas
+            FROM HourlyAggregate h
+            WHERE h.periodStart >= :desde
             AND h.periodStart < :hasta
+            GROUP BY h.tenantId, h.parcelaId
             """)
-    Double calcularMediaDelDia(
-            @Param("parcelaId") String parcelaId,
-            @Param("tipoSensor") TipoSensor tipoSensor,
+    List<DailySummaryProjection> calcularResumenDiario(
             @Param("desde") Instant desde,
-            @Param("hasta") Instant hasta
-    );
-
-    @Query("""
-            SELECT SUM(h.numLecturas) FROM HourlyAggregate h
-            WHERE h.parcelaId = :parcelaId
-            AND h.periodStart >= :desde
-            AND h.periodStart < :hasta
-            """)
-    Integer sumarLecturasDelDia(
-            @Param("parcelaId") String parcelaId,
-            @Param("desde") Instant desde,
-            @Param("hasta") Instant hasta
-    );
+            @Param("hasta") Instant hasta);
 }

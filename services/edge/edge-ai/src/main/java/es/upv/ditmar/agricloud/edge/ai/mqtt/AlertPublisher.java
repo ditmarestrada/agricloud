@@ -20,12 +20,13 @@ public class AlertPublisher {
     private final MessageChannel mqttAiOutputChannel;
     private final ObjectMapper objectMapper;
 
-    public void publish(InternalReadingEvent event, double confianza) {
+    public void publish(String alertId, InternalReadingEvent event, double confianza) {
         String topic = "edge/internal/" + event.getTenantId() + "/"
                 + event.getParcelaId() + "/alert/critical";
 
         try {
             String payload = objectMapper.writeValueAsString(Map.of(
+                    "id", alertId,
                     "tenantId", event.getTenantId(),
                     "parcelaId", event.getParcelaId(),
                     "deviceId", event.getDeviceId(),
@@ -42,7 +43,7 @@ public class AlertPublisher {
                             .setHeader(MqttHeaders.QOS, 1)
                             .build()
             );
-            log.warn("Alerta crítica publicada → {}", topic);
+            log.warn("Alerta crítica publicada → {} alertId={}", topic, alertId);
 
         } catch (JsonProcessingException e) {
             log.error("Error serializando alerta crítica: {}", e.getMessage());

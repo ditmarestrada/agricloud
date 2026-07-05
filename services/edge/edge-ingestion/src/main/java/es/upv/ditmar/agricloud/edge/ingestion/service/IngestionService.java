@@ -97,8 +97,8 @@ public class IngestionService {
     public EdgeStatsResponse getStats() {
         long total = repository.count();
         long pendientes = repository.countBySyncEstado(SyncEstado.PENDIENTE);
-        Instant ultimaLectura = repository.findTopByOrderByCreatedAtDesc()
-                .map(SensorReading::getCreatedAt)
+        Instant ultimaLectura = repository.findTopByOrderByOccurredAtDesc()
+                .map(SensorReading::getOccurredAt)
                 .orElse(null);
 
         Map<String, Long> porTipo = Arrays.stream(TipoSensor.values())

@@ -1,17 +1,29 @@
 package es.upv.ditmar.agricloud.edge.ai.repository;
 
-import es.upv.ditmar.agricloud.edge.ai.model.DecisionRiego;
 import es.upv.ditmar.agricloud.edge.ai.model.IrrigationDecision;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Query;
+import org.springframework.data.repository.query.Param;
 
 import java.time.Instant;
+import java.util.List;
 
 public interface IrrigationDecisionRepository extends JpaRepository<IrrigationDecision, String> {
 
-    long countByParcelaIdAndDecisionAndOccurredAtBetween(
-            String parcelaId, DecisionRiego decision,
-            Instant desde, Instant hasta);
+    interface ParcelaDecisionCountProjection {
+        String getParcelaId();
+        String getDecision();
+        Long getTotal();
+    }
 
-    long countByParcelaIdAndOccurredAtBetween(
-            String parcelaId, Instant desde, Instant hasta);
+    @Query("""
+            SELECT i.parcelaId as parcelaId, i.decision as decision, COUNT(i) as total
+            FROM IrrigationDecision i
+            WHERE i.occurredAt >= :desde
+            AND i.occurredAt < :hasta
+            GROUP BY i.parcelaId, i.decision
+            """)
+    List<ParcelaDecisionCountProjection> countRiegosByParcelaAndDecision(
+            @Param("desde") Instant desde,
+            @Param("hasta") Instant hasta);
 }

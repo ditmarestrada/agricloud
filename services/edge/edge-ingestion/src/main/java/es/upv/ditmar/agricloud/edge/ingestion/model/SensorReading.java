@@ -49,6 +49,10 @@ public class SensorReading {
     @Column(name = "created_at", nullable = false)
     private Instant createdAt;
 
+    @Builder.Default
+    @Column(name = "agregado", nullable = false)
+    private Boolean agregado = false;
+
     @Enumerated(EnumType.STRING)
     @Column(name = "sync_estado", nullable = false)
     private SyncEstado syncEstado;

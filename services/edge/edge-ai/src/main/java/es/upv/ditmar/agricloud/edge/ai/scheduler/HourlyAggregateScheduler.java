@@ -5,6 +5,7 @@ import es.upv.ditmar.agricloud.edge.ai.accumulator.SensorAccumulator;
 import es.upv.ditmar.agricloud.edge.ai.model.HourlyAggregate;
 import es.upv.ditmar.agricloud.edge.ai.model.TipoSensor;
 import es.upv.ditmar.agricloud.edge.ai.repository.HourlyAggregateRepository;
+import es.upv.ditmar.agricloud.edge.ai.repository.SensorReadingRepository;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.scheduling.annotation.Scheduled;
@@ -13,6 +14,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.time.Instant;
 import java.time.temporal.ChronoUnit;
+import java.util.List;
 import java.util.concurrent.ConcurrentHashMap;
 
 @Slf4j
@@ -22,41 +24,96 @@ public class HourlyAggregateScheduler {
 
     private final ParcelaAccumulator parcelaAccumulator;
     private final HourlyAggregateRepository hourlyAggregateRepository;
+    private final SensorReadingRepository sensorReadingRepository;
 
     @Scheduled(cron = "${scheduling.hourly-cron}")
     @Transactional
     public void calcularAgregadosHorarios() {
-        log.info("Calculando agregados horarios...");
+        log.info("Calculando agregados horarios desde acumulador...");
         Instant periodStart = Instant.now().truncatedTo(ChronoUnit.HOURS);
         int total = 0;
 
-        for (var parcelaEntry : parcelaAccumulator.getAll().entrySet()) {
-            ParcelaAccumulator.ParcelaKey key = parcelaEntry.getKey();
-            ConcurrentHashMap<TipoSensor, SensorAccumulator> sensorMap = parcelaEntry.getValue();
+        ConcurrentHashMap<ParcelaAccumulator.ParcelaKey,
+                ConcurrentHashMap<TipoSensor, SensorAccumulator>> all =
+                parcelaAccumulator.getAll();
 
-            for (var sensorEntry : sensorMap.entrySet()) {
+        for (var parcelaEntry : all.entrySet()) {
+            ParcelaAccumulator.ParcelaKey key = parcelaEntry.getKey();
+
+            for (var sensorEntry : parcelaEntry.getValue().entrySet()) {
                 TipoSensor tipoSensor = sensorEntry.getKey();
                 SensorAccumulator acc = sensorEntry.getValue();
 
                 if (!acc.hasData()) continue;
 
-                HourlyAggregate aggregate = HourlyAggregate.builder()
-                        .tenantId(key.tenantId())
-                        .parcelaId(key.parcelaId())
-                        .tipoSensor(tipoSensor)
-                        .periodStart(periodStart)
-                        .valorMedio(acc.getMedia())
-                        .valorMinimo(acc.getMin())
-                        .valorMaximo(acc.getMax())
-                        .numLecturas(acc.getCount())
-                        .build();
+                guardarAgregado(key.tenantId(), key.parcelaId(),
+                        tipoSensor, periodStart,
+                        acc.getMedia(), acc.getMin(), acc.getMax(), acc.getCount());
 
-                hourlyAggregateRepository.save(aggregate);
                 parcelaAccumulator.reset(key.tenantId(), key.parcelaId(), tipoSensor);
                 total++;
             }
         }
 
-        log.info("Agregados horarios calculados: {} registros guardados", total);
+        // Marcar lecturas como agregadas en BD
+        Instant hasta = periodStart;
+        Instant desde = hasta.minus(1, ChronoUnit.HOURS);
+        marcarLecturasAgregadas(desde, hasta);
+
+        log.info("Agregados horarios calculados desde acumulador: {} registros", total);
+    }
+
+    /**
+     * Calcula agregados desde BD — usado en recuperación tras reinicio.
+     * Llamado por StartupRecoveryService al detectar lecturas sin agregar.
+     */
+    @Transactional
+    public void calcularDesdeDB(Instant hasta) {
+        Instant desde = hasta.minus(24, ChronoUnit.HOURS);
+        log.info("Recuperando agregados desde BD tras reinicio — desde={} hasta={}", desde, hasta);
+
+        List<SensorReadingRepository.HourlyProjection> proyecciones =
+                sensorReadingRepository.calcularAgregadoDesdeDB(desde, hasta);
+
+        if (proyecciones.isEmpty()) {
+            log.info("Sin lecturas pendientes de agregar en BD");
+            return;
+        }
+
+        for (SensorReadingRepository.HourlyProjection p : proyecciones) {
+            TipoSensor tipoSensor = TipoSensor.valueOf(p.getTipoSensor());
+            guardarAgregado(
+                    p.getTenantId(), p.getParcelaId(),
+                    tipoSensor, p.getPeriodStart(),
+                    p.getValorMedio(), p.getValorMinimo(),
+                    p.getValorMaximo(), p.getNumLecturas());
+        }
+
+        marcarLecturasAgregadas(desde, hasta);
+        log.info("Agregados calculados desde BD: {} registros", proyecciones.size());
+    }
+
+    private void guardarAgregado(String tenantId, String parcelaId,
+                                 TipoSensor tipoSensor, Instant periodStart,
+                                 double media, double min, double max, int count) {
+        HourlyAggregate aggregate = HourlyAggregate.builder()
+                .tenantId(tenantId)
+                .parcelaId(parcelaId)
+                .tipoSensor(tipoSensor)
+                .periodStart(periodStart)
+                .valorMedio(media)
+                .valorMinimo(min)
+                .valorMaximo(max)
+                .numLecturas(count)
+                .build();
+        hourlyAggregateRepository.save(aggregate);
+    }
+
+    private void marcarLecturasAgregadas(Instant desde, Instant hasta) {
+        List<String> ids = sensorReadingRepository.findIdsNoAgregados(hasta);
+        if (!ids.isEmpty()) {
+            sensorReadingRepository.markAsAgregado(ids);
+            log.debug("Marcadas {} lecturas como agregadas", ids.size());
+        }
     }
 }

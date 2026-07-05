@@ -1,9 +1,9 @@
 package es.upv.ditmar.agricloud.edge.sync.sync;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
+import es.upv.ditmar.agricloud.edge.sync.model.TipoSync;
 import es.upv.ditmar.agricloud.edge.sync.repository.EdgeAlertRepository;
 import es.upv.ditmar.agricloud.edge.sync.service.SyncLogService;
-import es.upv.ditmar.agricloud.edge.sync.model.TipoSync;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.integration.annotation.ServiceActivator;
@@ -18,8 +18,8 @@ import java.util.Map;
 @RequiredArgsConstructor
 public class AlertSyncListener {
 
-    private final EdgeAlertRepository edgeAlertRepository;
     private final PublishToCloudService publishToCloudService;
+    private final EdgeAlertRepository edgeAlertRepository;
     private final SyncLogService syncLogService;
     private final ObjectMapper objectMapper;
 
@@ -33,7 +33,7 @@ public class AlertSyncListener {
         try {
             Map<?, ?> alertMap = objectMapper.readValue(payload, Map.class);
             String tenantId = (String) alertMap.get("tenantId");
-            String alertId = (String) alertMap.get("id");
+            String alertId  = (String) alertMap.get("id");
 
             var syncLog = syncLogService.iniciar(TipoSync.ALERT,
                     "Alerta tiempo real tópico=" + topic);
@@ -43,11 +43,13 @@ public class AlertSyncListener {
             // Marcar como sincronizada para evitar duplicado en SyncOrchestrator
             if (alertId != null) {
                 edgeAlertRepository.markAsSynced(List.of(alertId));
+            } else {
+                log.warn("Alerta sin id — no se puede marcar como sincronizada");
             }
-            
-            syncLogService.completar(syncLog, 1);
 
-            log.info("Alerta reenviada a cloud — tenantId={}", tenantId);
+            syncLogService.completar(syncLog, 1);
+            log.info("Alerta reenviada a cloud y marcada sincronizada — tenantId={} alertId={}",
+                    tenantId, alertId);
 
         } catch (Exception e) {
             log.error("Error procesando alerta crítica tópico={}: {}", topic, e.getMessage());

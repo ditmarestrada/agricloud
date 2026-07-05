@@ -43,7 +43,7 @@ public class IrrigationDecisionService {
                         .accionTomada("RIEGO_ON")
                         .occurredAt(event.getOccurredAt())
                         .build();
-                edgeAlertRepository.save(alert);
+                EdgeAlert saved = edgeAlertRepository.save(alert);
 
                 // 2. Persistir decisión de riego
                 persistirDecision(event, result, DecisionRiego.CRITICO);
@@ -56,7 +56,7 @@ public class IrrigationDecisionService {
                         event.getOccurredAt());
 
                 // 4. Alerta hacia Edge Sync
-                alertPublisher.publish(event, result.getConfianza());
+                alertPublisher.publish(saved.getId(), event, result.getConfianza());
 
                 log.warn("CRÍTICO — device={} valor={} — riego activado {} min",
                         event.getDeviceId(), event.getValor(), result.getDuracionMinutos());

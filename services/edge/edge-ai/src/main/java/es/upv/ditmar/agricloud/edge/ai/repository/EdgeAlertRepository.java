@@ -14,6 +14,11 @@ import java.util.List;
 
 public interface EdgeAlertRepository extends JpaRepository<EdgeAlert, String> {
 
+    interface ParcelaCountProjection {
+        String getParcelaId();
+        Long getTotal();
+    }
+
     @Query("""
             SELECT a FROM EdgeAlert a
             WHERE (:parcelaId IS NULL OR a.parcelaId = :parcelaId)
@@ -36,5 +41,14 @@ public interface EdgeAlertRepository extends JpaRepository<EdgeAlert, String> {
     @Query("UPDATE EdgeAlert a SET a.syncEstado = 'SINCRONIZADO' WHERE a.id IN :ids")
     int markAsSynced(@Param("ids") List<String> ids);
 
-    long countByParcelaIdAndOccurredAtBetween(String parcelaId, Instant desde, Instant hasta);
+    @Query("""
+            SELECT a.parcelaId as parcelaId, COUNT(a) as total
+            FROM EdgeAlert a
+            WHERE a.occurredAt >= :desde
+            AND a.occurredAt < :hasta
+            GROUP BY a.parcelaId
+            """)
+    List<ParcelaCountProjection> countAlertasByParcela(
+            @Param("desde") Instant desde,
+            @Param("hasta") Instant hasta);
 }
