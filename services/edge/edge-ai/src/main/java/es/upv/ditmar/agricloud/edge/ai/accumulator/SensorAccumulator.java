@@ -9,8 +9,10 @@ public class SensorAccumulator {
     private double min = Double.MAX_VALUE;
     private double max = Double.MIN_VALUE;
     private int count = 0;
+    private String unidad;
 
-    public synchronized void add(double valor) {
+    public synchronized void add(double valor, String unidad) {
+        this.unidad = unidad;
         suma += valor;
         if (valor < min) min = valor;
         if (valor > max) max = valor;
@@ -26,6 +28,7 @@ public class SensorAccumulator {
         min = Double.MAX_VALUE;
         max = Double.MIN_VALUE;
         count = 0;
+        unidad= "";
     }
 
     public synchronized boolean hasData() {

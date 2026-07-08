@@ -11,6 +11,7 @@ import java.time.Instant;
 public class DailySummaryResponse {
     private String id;
     private String tenantId;
+    private String fincaId;
     private String parcelaId;
     private Instant dayStart;
     private Double humedadMedia;

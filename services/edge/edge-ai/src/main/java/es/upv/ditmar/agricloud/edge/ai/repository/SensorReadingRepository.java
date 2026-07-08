@@ -13,8 +13,10 @@ public interface SensorReadingRepository extends JpaRepository<SensorReading, St
 
     interface HourlyProjection {
         String getTenantId();
+        String getFincaId();
         String getParcelaId();
         String getTipoSensor();
+        String getUnidad();
         Double getValorMedio();
         Double getValorMinimo();
         Double getValorMaximo();
@@ -34,8 +36,10 @@ public interface SensorReadingRepository extends JpaRepository<SensorReading, St
     @Query("""
         SELECT
             s.tenantId as tenantId,
+            s.fincaId as fincaId,
             s.parcelaId as parcelaId,
             CAST(s.tipoSensor as string) as tipoSensor,
+            s.unidad as unidad,
             AVG(s.valor) as valorMedio,
             MIN(s.valor) as valorMinimo,
             MAX(s.valor) as valorMaximo,
@@ -45,7 +49,7 @@ public interface SensorReadingRepository extends JpaRepository<SensorReading, St
         WHERE s.agregado = false
         AND s.occurredAt >= :desde
         AND s.occurredAt < :hasta
-        GROUP BY s.tenantId, s.parcelaId, s.tipoSensor
+        GROUP BY s.tenantId, s.fincaId, s.parcelaId, s.tipoSensor, s.unidad
         """)
     List<HourlyProjection> calcularAgregadoDesdeDB(
             @Param("desde") Instant desde,

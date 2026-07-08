@@ -23,7 +23,7 @@ public class ThresholdEvaluator {
      * Devuelve un EvaluationResult si hay violación, vacío si no hay umbral o no se supera.
      */
     public Optional<EvaluationResult> evaluate(String tenantId, String deviceId,
-                                               TipoSensor tipoSensor, Double valor) {
+                                               TipoSensor tipoSensor, Double valor, String unidad) {
 
         Optional<AlertThreshold> thresholdOpt = thresholdRepository
                 .findByTenantIdAndDeviceIdAndTipoSensor(tenantId, deviceId, tipoSensor);
@@ -45,8 +45,8 @@ public class ThresholdEvaluator {
             Severidad severidad = calcularSeveridad(desviacion);
             AlertType tipo = resolverTipoMin(tipoSensor);
             String mensaje = String.format(
-                    "Valor %.2f por debajo del mínimo %.2f para %s",
-                    valor, threshold.getValorMinimo(), tipoSensor);
+                    "Valor %.2f %s por debajo del mínimo %.2f %s para %s",
+                    valor, unidad, threshold.getValorMinimo(), unidad, tipoSensor);
             return Optional.of(new EvaluationResult(tipo, severidad, mensaje, threshold.getValorMinimo()));
         }
 
@@ -56,8 +56,8 @@ public class ThresholdEvaluator {
             Severidad severidad = calcularSeveridad(desviacion);
             AlertType tipo = resolverTipoMax(tipoSensor);
             String mensaje = String.format(
-                    "Valor %.2f por encima del máximo %.2f para %s",
-                    valor, threshold.getValorMaximo(), tipoSensor);
+                    "Valor %.2f %s por encima del máximo %.2f %s para %s",
+                    valor, unidad, threshold.getValorMaximo(), unidad, tipoSensor);
             return Optional.of(new EvaluationResult(tipo, severidad, mensaje, threshold.getValorMaximo()));
         }
 

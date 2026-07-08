@@ -34,12 +34,8 @@ rabbitmq:
   exchange: telemetry.exchange
   queues:
     alert: alert.queue
-    hourly: alert.hourly.queue
-    daily: alert.daily.queue
   routing-keys:
     alert: telemetry.alert
-    hourly: telemetry.hourly
-    daily: telemetry.daily
 
 tenant:
   header: X-Tenant-ID

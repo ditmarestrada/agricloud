@@ -35,10 +35,12 @@ public class IrrigationDecisionService {
                 // 1. Persistir alerta ANTES de publicar MQTT
                 EdgeAlert alert = EdgeAlert.builder()
                         .tenantId(event.getTenantId())
+                        .fincaId(event.getFincaId())
                         .parcelaId(event.getParcelaId())
                         .deviceId(event.getDeviceId())
                         .tipoSensor(event.getTipoSensor())
                         .valor(event.getValor())
+                        .unidad(event.getUnidad())
                         .confianza(result.getConfianza())
                         .accionTomada("RIEGO_ON")
                         .occurredAt(event.getOccurredAt())
@@ -85,6 +87,7 @@ public class IrrigationDecisionService {
                                    DecisionRiego decision) {
         IrrigationDecision irrigationDecision = IrrigationDecision.builder()
                 .tenantId(event.getTenantId())
+                .fincaId(event.getFincaId())
                 .parcelaId(event.getParcelaId())
                 .deviceId(event.getDeviceId())
                 .decision(decision)

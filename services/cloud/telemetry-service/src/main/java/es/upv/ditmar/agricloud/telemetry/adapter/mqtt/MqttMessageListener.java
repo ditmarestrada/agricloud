@@ -1,7 +1,7 @@
 package es.upv.ditmar.agricloud.telemetry.adapter.mqtt;
 
 import es.upv.ditmar.agricloud.telemetry.application.command.CommandBus;
-import es.upv.ditmar.agricloud.telemetry.application.command.ingest.IngestLecturaCommand;
+import es.upv.ditmar.agricloud.telemetry.application.command.Command;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.integration.annotation.ServiceActivator;
@@ -25,7 +25,7 @@ public class MqttMessageListener {
         log.debug("Mensaje MQTT recibido. Topic: {}", topic);
 
         try {
-            IngestLecturaCommand command = payloadParser.parse(topic, payload);
+            Command<?> command = payloadParser.parse(topic, payload);
             commandBus.dispatch(command);
         } catch (Exception e) {
             log.error("Error procesando mensaje MQTT. Topic: {}", topic, e);

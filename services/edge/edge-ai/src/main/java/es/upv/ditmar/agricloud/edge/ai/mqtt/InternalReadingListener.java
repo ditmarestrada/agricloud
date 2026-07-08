@@ -36,7 +36,13 @@ public class InternalReadingListener {
             InternalReadingEvent event = objectMapper.readValue(payload, InternalReadingEvent.class);
 
             // 1. Acumular en memoria para agregados horarios
-            parcelaAccumulator.add(event.getTenantId(), event.getParcelaId(), event.getTipoSensor(), event.getValor());
+            parcelaAccumulator.add(
+                    event.getTenantId(),
+                    event.getFincaId(),
+                    event.getParcelaId(),
+                    event.getTipoSensor(),
+                    event.getValor(),
+                    event.getUnidad());
 
             // 2. Ejecutar inferencia y tomar decisión
             irrigationDecisionService.process(event);

@@ -21,11 +21,11 @@ public class AlertMessageListener {
     @RabbitListener(queues = "${rabbitmq.queues.alert}")
     public void onMessage(TelemetryIntegrationEvent event) {
         log.debug("Evento recibido device={} tipo={} valor={}",
-                event.getDeviceId(), event.getTipo(), event.getValor());
+                event.getDeviceId(), event.getTipoSensor(), event.getValor());
 
-        TipoSensor tipoSensor = mapTipoSensor(event.getTipo());
+        TipoSensor tipoSensor = mapTipoSensor(event.getTipoSensor());
         if (tipoSensor == null) {
-            log.warn("TipoSensor no reconocido: {}", event.getTipo());
+            log.warn("TipoSensor no reconocido: {}", event.getTipoSensor());
             return;
         }
 
@@ -33,7 +33,8 @@ public class AlertMessageListener {
                 event.getTenantId(),
                 event.getDeviceId(),
                 tipoSensor,
-                event.getValor()
+                event.getValor(),
+                event.getUnidad()
         );
 
         result.ifPresent(r -> alertService.createIfNotDuplicate(

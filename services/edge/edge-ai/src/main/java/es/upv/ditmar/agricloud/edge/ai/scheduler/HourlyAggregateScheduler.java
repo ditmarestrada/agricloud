@@ -46,11 +46,13 @@ public class HourlyAggregateScheduler {
 
                 if (!acc.hasData()) continue;
 
-                guardarAgregado(key.tenantId(), key.parcelaId(),
+                guardarAgregado(key.tenantId(),
+                        key.fincaId(),
+                        key.parcelaId(),
                         tipoSensor, periodStart,
-                        acc.getMedia(), acc.getMin(), acc.getMax(), acc.getCount());
+                        acc.getMedia(), acc.getMin(), acc.getMax(), acc.getCount(), acc.getUnidad());
 
-                parcelaAccumulator.reset(key.tenantId(), key.parcelaId(), tipoSensor);
+                parcelaAccumulator.reset(key.tenantId(),  key.fincaId(), key.parcelaId(), tipoSensor);
                 total++;
             }
         }
@@ -83,21 +85,24 @@ public class HourlyAggregateScheduler {
         for (SensorReadingRepository.HourlyProjection p : proyecciones) {
             TipoSensor tipoSensor = TipoSensor.valueOf(p.getTipoSensor());
             guardarAgregado(
-                    p.getTenantId(), p.getParcelaId(),
+                    p.getTenantId(),
+                    p.getFincaId(),
+                    p.getParcelaId(),
                     tipoSensor, p.getPeriodStart(),
                     p.getValorMedio(), p.getValorMinimo(),
-                    p.getValorMaximo(), p.getNumLecturas());
+                    p.getValorMaximo(), p.getNumLecturas(), p.getUnidad());
         }
 
         marcarLecturasAgregadas(desde, hasta);
         log.info("Agregados calculados desde BD: {} registros", proyecciones.size());
     }
 
-    private void guardarAgregado(String tenantId, String parcelaId,
+    private void guardarAgregado(String tenantId, String fincaId, String parcelaId,
                                  TipoSensor tipoSensor, Instant periodStart,
-                                 double media, double min, double max, int count) {
+                                 double media, double min, double max, int count, String unidad) {
         HourlyAggregate aggregate = HourlyAggregate.builder()
                 .tenantId(tenantId)
+                .fincaId(fincaId)
                 .parcelaId(parcelaId)
                 .tipoSensor(tipoSensor)
                 .periodStart(periodStart)
@@ -105,6 +110,7 @@ public class HourlyAggregateScheduler {
                 .valorMinimo(min)
                 .valorMaximo(max)
                 .numLecturas(count)
+                .unidad(unidad)
                 .build();
         hourlyAggregateRepository.save(aggregate);
     }

@@ -34,9 +34,9 @@ mqtt:
     username: ${MQTT_USERNAME:}
     password: ${MQTT_PASSWORD:}
   topics:
-    alerts: /edge/+/alerts/critical
-    hourly: /edge/+/aggregates/hourly
-    daily:  /edge/+/summary/daily
+    alerts: edge/+/alerts/critical
+    hourly: edge/+/aggregates/hourly
+    daily:  edge/+/summary/daily
 
   # alerts: edge/+/alerts
   # hourly:  edge/+/hourly
@@ -46,8 +46,6 @@ rabbitmq:
   exchange: telemetry.exchange
   routing-key:
     alert: telemetry.alert
-    hourly: telemetry.hourly
-    daily: telemetry.daily
 
 tenant:
   header: X-Tenant-ID

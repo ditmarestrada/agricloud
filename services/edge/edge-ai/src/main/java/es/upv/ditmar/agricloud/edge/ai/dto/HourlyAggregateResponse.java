@@ -12,6 +12,7 @@ import java.time.Instant;
 public class HourlyAggregateResponse {
     private String id;
     private String tenantId;
+    private String fincaId;
     private String parcelaId;
     private TipoSensor tipoSensor;
     private Instant periodStart;

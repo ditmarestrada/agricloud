@@ -24,6 +24,9 @@ public class HourlyAggregate {
     @Column(name = "tenant_id", nullable = false)
     private String tenantId;
 
+    @Column(name = "finca_id", nullable = false)
+    private String fincaId;
+
     @Column(name = "parcela_id", nullable = false)
     private String parcelaId;
 
@@ -45,6 +48,9 @@ public class HourlyAggregate {
 
     @Column(name = "num_lecturas", nullable = false)
     private Integer numLecturas;
+
+    @Column(name = "unidad", nullable = false)
+    private String unidad;
 
     @Enumerated(EnumType.STRING)
     @Column(name = "sync_estado", nullable = false)

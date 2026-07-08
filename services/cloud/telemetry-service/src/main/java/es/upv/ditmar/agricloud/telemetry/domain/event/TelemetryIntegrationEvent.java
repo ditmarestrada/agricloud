@@ -13,12 +13,13 @@ import java.time.Instant;
 @AllArgsConstructor
 public class TelemetryIntegrationEvent {
     private String tenantId;
-    private String deviceId;
-    private String parcelaId;
     private String fincaId;
-    private String tipo;
-    private String agregado;
+    private String parcelaId;
+    private String deviceId;
+    private String tipoSensor;
     private Double valor;
     private String unidad;
-    private Instant timestamp;
+    private Double confianza;
+    private String accionTomada;
+    private Instant occurredAt;
 }

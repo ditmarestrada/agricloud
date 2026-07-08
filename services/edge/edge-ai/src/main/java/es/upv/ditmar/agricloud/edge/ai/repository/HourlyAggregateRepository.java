@@ -15,6 +15,7 @@ public interface HourlyAggregateRepository extends JpaRepository<HourlyAggregate
 
     interface DailySummaryProjection {
         String getTenantId();
+        String getFincaId();
         String getParcelaId();
         Double getHumedadMedia();
         Double getTemperaturaMedia();
@@ -32,6 +33,7 @@ public interface HourlyAggregateRepository extends JpaRepository<HourlyAggregate
     @Query("""
             SELECT
                 h.tenantId as tenantId,
+                h.fincaId as fincaId,
                 h.parcelaId as parcelaId,
                 AVG(CASE WHEN h.tipoSensor = 'HUMEDAD_SUELO' THEN h.valorMedio END) as humedadMedia,
                 AVG(CASE WHEN h.tipoSensor = 'TEMPERATURA' THEN h.valorMedio END) as temperaturaMedia,
@@ -39,7 +41,7 @@ public interface HourlyAggregateRepository extends JpaRepository<HourlyAggregate
             FROM HourlyAggregate h
             WHERE h.periodStart >= :desde
             AND h.periodStart < :hasta
-            GROUP BY h.tenantId, h.parcelaId
+            GROUP BY h.tenantId, h.fincaId, h.parcelaId
             """)
     List<DailySummaryProjection> calcularResumenDiario(
             @Param("desde") Instant desde,

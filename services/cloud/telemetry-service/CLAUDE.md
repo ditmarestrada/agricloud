@@ -395,7 +395,7 @@ public class TelemetryIntegrationEvent {
     private String deviceId;
     private String parcelaId;
     private String fincaId;
-    private String tipo;      // TipoLectura como String
+    private String tipo;      // TipoSensor como String
     private String agregado;  // TipoAgregado como String
     private Double valor;
     private String unidad;

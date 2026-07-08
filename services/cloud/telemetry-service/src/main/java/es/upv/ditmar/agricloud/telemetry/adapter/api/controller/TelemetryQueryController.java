@@ -1,21 +1,23 @@
 package es.upv.ditmar.agricloud.telemetry.adapter.api.controller;
 
 import es.upv.ditmar.agricloud.telemetry.adapter.api.config.TenantContext;
-import es.upv.ditmar.agricloud.telemetry.adapter.api.dto.request.HistoricoRequest;
-import es.upv.ditmar.agricloud.telemetry.adapter.api.dto.response.HistoricoResponse;
-import es.upv.ditmar.agricloud.telemetry.adapter.api.dto.response.ResumenParcelaResponse;
-import es.upv.ditmar.agricloud.telemetry.adapter.api.dto.response.UltimoValorResponse;
-import es.upv.ditmar.agricloud.telemetry.adapter.api.mapper.TelemetryApiMapper;
-import es.upv.ditmar.agricloud.telemetry.application.dto.HistoricoDto;
-import es.upv.ditmar.agricloud.telemetry.application.dto.ResumenParcelaDto;
-import es.upv.ditmar.agricloud.telemetry.application.dto.UltimoValorDto;
-import es.upv.ditmar.agricloud.telemetry.application.query.historico.GetHistoricoQuery;
-import es.upv.ditmar.agricloud.telemetry.application.query.resumen.GetResumenParcelaQuery;
-import es.upv.ditmar.agricloud.telemetry.application.query.ultimovalor.GetUltimoValorQuery;
+import es.upv.ditmar.agricloud.telemetry.adapter.api.dto.request.AlertHistoryRequest;
+import es.upv.ditmar.agricloud.telemetry.adapter.api.dto.request.DailySummaryRequest;
+import es.upv.ditmar.agricloud.telemetry.adapter.api.dto.request.HourlyAggregateRequest;
+import es.upv.ditmar.agricloud.telemetry.application.dto.AlertDto;
+import es.upv.ditmar.agricloud.telemetry.application.dto.DailySummaryDto;
+import es.upv.ditmar.agricloud.telemetry.application.dto.HourlyAggregateHistoryDto;
+import es.upv.ditmar.agricloud.telemetry.application.dto.ParcelaSummaryDto;
 import es.upv.ditmar.agricloud.telemetry.application.query.QueryBus;
-import es.upv.ditmar.agricloud.telemetry.domain.model.TipoLectura;
+import es.upv.ditmar.agricloud.telemetry.application.query.alert.GetAlertHistoryQuery;
+import es.upv.ditmar.agricloud.telemetry.application.query.alert.GetLatestAlertByDeviceQuery;
+import es.upv.ditmar.agricloud.telemetry.application.query.daily.GetDailySummaryQuery;
+import es.upv.ditmar.agricloud.telemetry.application.query.daily.GetLatestDailySummaryQuery;
+import es.upv.ditmar.agricloud.telemetry.application.query.hourly.GetHourlyAggregatesQuery;
+import es.upv.ditmar.agricloud.telemetry.application.query.hourly.GetLatestHourlyByParcelaQuery;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
+import org.springframework.data.domain.Page;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
@@ -27,44 +29,104 @@ import java.util.Optional;
 public class TelemetryQueryController {
 
     private final QueryBus queryBus;
-    private final TelemetryApiMapper apiMapper;
 
-    @GetMapping("/{deviceId}/ultimo-valor")
-    public ResponseEntity<UltimoValorResponse> getUltimoValor(
-            @PathVariable String deviceId,
-            @RequestParam(required = false) TipoLectura tipo) {
+    // ---------------------------------------------------------------
+    // ALERTAS
+    // ---------------------------------------------------------------
+
+    @GetMapping("/alerts")
+    public ResponseEntity<Page<AlertDto>> getAlertHistory(
+            @Valid AlertHistoryRequest request) {
 
         String tenantId = TenantContext.getTenantId();
-        Optional<UltimoValorDto> result = queryBus.dispatch(
-                new GetUltimoValorQuery(tenantId, deviceId, tipo));
+        Page<AlertDto> result = queryBus.dispatch(new GetAlertHistoryQuery(
+                tenantId,
+                request.getParcelaId(),
+                request.getDeviceId(),
+                request.getTipoSensor(),
+                request.getDesde(),
+                request.getHasta(),
+                request.getPage(),
+                request.getSize()
+        ));
+        return ResponseEntity.ok(result);
+    }
+
+    @GetMapping("/alerts/device/{deviceId}/latest")
+    public ResponseEntity<AlertDto> getLatestAlertByDevice(
+            @PathVariable String deviceId) {
+
+        String tenantId = TenantContext.getTenantId();
+        Optional<AlertDto> result = queryBus.dispatch(
+                new GetLatestAlertByDeviceQuery(tenantId, deviceId));
 
         return result
-                .map(apiMapper::toUltimoValorResponse)
                 .map(ResponseEntity::ok)
                 .orElse(ResponseEntity.notFound().build());
     }
 
-    @GetMapping("/{deviceId}/historico")
-    public ResponseEntity<HistoricoResponse> getHistorico(
-            @PathVariable String deviceId,
-            @Valid HistoricoRequest request) {
+    // ---------------------------------------------------------------
+    // AGREGADOS HORARIOS
+    // ---------------------------------------------------------------
+
+    @GetMapping("/parcela/{parcelaId}/hourly")
+    public ResponseEntity<HourlyAggregateHistoryDto> getHourlyAggregates(
+            @PathVariable String parcelaId,
+            @Valid HourlyAggregateRequest request) {
 
         String tenantId = TenantContext.getTenantId();
-        HistoricoDto dto = queryBus.dispatch(new GetHistoricoQuery(
-                tenantId, deviceId, request.getTipo(),
-                request.getDesde(), request.getHasta(), request.getLimite()));
-
-        return ResponseEntity.ok(apiMapper.toHistoricoResponse(dto));
+        HourlyAggregateHistoryDto result = queryBus.dispatch(new GetHourlyAggregatesQuery(
+                tenantId,
+                parcelaId,
+                request.getTipoSensor(),
+                request.getDesde(),
+                request.getHasta()
+        ));
+        return ResponseEntity.ok(result);
     }
 
-    @GetMapping("/parcela/{parcelaId}/resumen")
-    public ResponseEntity<ResumenParcelaResponse> getResumenParcela(
+    @GetMapping("/parcela/{parcelaId}/summary")
+    public ResponseEntity<ParcelaSummaryDto> getParcelaSummary(
             @PathVariable String parcelaId) {
 
         String tenantId = TenantContext.getTenantId();
-        ResumenParcelaDto dto = queryBus.dispatch(
-                new GetResumenParcelaQuery(tenantId, parcelaId));
+        ParcelaSummaryDto result = queryBus.dispatch(
+                new GetLatestHourlyByParcelaQuery(tenantId, parcelaId));
 
-        return ResponseEntity.ok(apiMapper.toResumenParcelaResponse(dto));
+        return ResponseEntity.ok(result);
+    }
+
+    // ---------------------------------------------------------------
+    // RESÚMENES DIARIOS
+    // ---------------------------------------------------------------
+
+    @GetMapping("/parcela/{parcelaId}/daily")
+    public ResponseEntity<Page<DailySummaryDto>> getDailySummary(
+            @PathVariable String parcelaId,
+            @Valid DailySummaryRequest request) {
+
+        String tenantId = TenantContext.getTenantId();
+        Page<DailySummaryDto> result = queryBus.dispatch(new GetDailySummaryQuery(
+                tenantId,
+                parcelaId,
+                request.getDesde(),
+                request.getHasta(),
+                request.getPage(),
+                request.getSize()
+        ));
+        return ResponseEntity.ok(result);
+    }
+
+    @GetMapping("/parcela/{parcelaId}/daily/latest")
+    public ResponseEntity<DailySummaryDto> getLatestDailySummary(
+            @PathVariable String parcelaId) {
+
+        String tenantId = TenantContext.getTenantId();
+        Optional<DailySummaryDto> result = queryBus.dispatch(
+                new GetLatestDailySummaryQuery(tenantId, parcelaId));
+
+        return result
+                .map(ResponseEntity::ok)
+                .orElse(ResponseEntity.notFound().build());
     }
 }

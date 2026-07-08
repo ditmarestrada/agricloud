@@ -25,16 +25,18 @@ public class AlertPublisher {
                 + event.getParcelaId() + "/alert/critical";
 
         try {
-            String payload = objectMapper.writeValueAsString(Map.of(
-                    "id", alertId,
-                    "tenantId", event.getTenantId(),
-                    "parcelaId", event.getParcelaId(),
-                    "deviceId", event.getDeviceId(),
-                    "tipoSensor", event.getTipoSensor().name(),
-                    "valor", event.getValor(),
-                    "decision", "CRITICO",
-                    "confianza", confianza,
-                    "occurredAt", event.getOccurredAt().toString()
+            String payload = objectMapper.writeValueAsString(Map.ofEntries(
+                    Map.entry("id", alertId),
+                    Map.entry("tenantId", event.getTenantId()),
+                    Map.entry("fincaId", event.getFincaId()),
+                    Map.entry("parcelaId", event.getParcelaId()),
+                    Map.entry("deviceId", event.getDeviceId()),
+                    Map.entry("tipoSensor", event.getTipoSensor().name()),
+                    Map.entry("valor", event.getValor()),
+                    Map.entry("unidad", event.getUnidad()),
+                    Map.entry("decision", "CRITICO"),
+                    Map.entry("confianza", confianza),
+                    Map.entry("occurredAt", event.getOccurredAt().toString())
             ));
 
             mqttAiOutputChannel.send(

@@ -12,6 +12,7 @@ import java.time.Instant;
 public class EdgeAlertResponse {
     private String id;
     private String tenantId;
+    private String fincaId;
     private String parcelaId;
     private String deviceId;
     private TipoSensor tipoSensor;

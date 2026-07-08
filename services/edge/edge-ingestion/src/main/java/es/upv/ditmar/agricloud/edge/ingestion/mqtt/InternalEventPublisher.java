@@ -25,6 +25,7 @@ public class InternalEventPublisher {
     public void publish(InternalReadingEvent event) {
         String topic = internalOutputBaseTopic + "/"
                 + event.getTenantId() + "/"
+                + event.getFincaId() + "/"
                 + event.getParcelaId() + "/reading/new";
 
         try {

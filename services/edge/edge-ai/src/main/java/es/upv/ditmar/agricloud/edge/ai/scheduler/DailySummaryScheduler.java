@@ -76,6 +76,7 @@ public class DailySummaryScheduler {
 
             DailySummary summary = DailySummary.builder()
                     .tenantId(resumen.getTenantId())
+                    .fincaId(resumen.getFincaId())
                     .parcelaId(resumen.getParcelaId())
                     .dayStart(dayStart)
                     .humedadMedia(resumen.getHumedadMedia())

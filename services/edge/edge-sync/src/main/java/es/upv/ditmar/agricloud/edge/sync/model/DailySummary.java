@@ -17,6 +17,9 @@ public class DailySummary {
     @Column(name = "tenant_id", nullable = false)
     private String tenantId;
 
+    @Column(name = "finca_id", nullable = false)
+    private String fincaId;
+
     @Column(name = "parcela_id", nullable = false)
     private String parcelaId;
 

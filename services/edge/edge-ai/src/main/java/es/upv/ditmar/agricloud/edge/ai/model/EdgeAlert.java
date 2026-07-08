@@ -24,6 +24,9 @@ public class EdgeAlert {
     @Column(name = "tenant_id", nullable = false)
     private String tenantId;
 
+    @Column(name = "finca_id", nullable = false)
+    private String fincaId;
+
     @Column(name = "parcela_id", nullable = false)
     private String parcelaId;
 
@@ -36,6 +39,9 @@ public class EdgeAlert {
 
     @Column(nullable = false)
     private Double valor;
+
+    @Column(nullable = false)
+    private String unidad;
 
     @Column(nullable = false)
     private Double confianza;
