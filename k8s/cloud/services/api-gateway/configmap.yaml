@@ -12,3 +12,4 @@ data:
   TELEMETRY_SERVICE_HOST: "telemetry-service.agricloud.svc.cluster.local"
   ALERT_SERVICE_HOST: "alert-service.agricloud.svc.cluster.local"
   AI_MODEL_SERVICE_HOST: "ai-model-service.agricloud.svc.cluster.local"
+  CORS_ALLOWED_ORIGINS: "http://localhost:4200"

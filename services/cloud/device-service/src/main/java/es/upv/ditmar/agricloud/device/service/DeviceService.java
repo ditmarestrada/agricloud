@@ -203,6 +203,23 @@ public class DeviceService {
         }
     }
 
+    public DeviceThresholdResponse getUmbrales(String deviceId, String tenantId) {
+        Dispositivo dispositivo = deviceRepository.findByIdAndTenantId(deviceId, tenantId)
+                .orElseThrow(() -> new EntityNotFoundException(
+                        "Dispositivo no encontrado: " + deviceId));
+
+        return DeviceThresholdResponse.builder()
+                .deviceId(dispositivo.getId())
+                .subtipo(dispositivo.getSubtipo())
+                .umbralMinimo(dispositivo.getUmbralMinimo())
+                .umbralMaximo(dispositivo.getUmbralMaximo())
+                .tieneUmbrales(
+                        dispositivo.getUmbralMinimo() != null ||
+                                dispositivo.getUmbralMaximo() != null
+                )
+                .build();
+    }
+
     private DispositivoResponse toResponse(Dispositivo d) {
         return DispositivoResponse.builder()
                 .id(d.getId())

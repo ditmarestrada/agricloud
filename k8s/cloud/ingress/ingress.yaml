@@ -1,15 +1,16 @@
-# Ingress — rutas: /* → frontend, /api/* → api-gateway
-# Completar host con dominio real
+# Ingress — rutas: /* → frontend, /api/* → api-gateway, /ws/* → alert-service (WebSocket STOMP)
+# Corregido para Traefik (Ingress Controller por defecto de K3s/Rancher Desktop).
+# Sin rewrite-target: los paths deben llegar intactos al backend, ya que las
+# RouterFunction del api-gateway están registradas exactamente como /api/**.
 apiVersion: networking.k8s.io/v1
 kind: Ingress
 metadata:
   name: agricloud-ingress
   namespace: agricloud
-  annotations:
-    nginx.ingress.kubernetes.io/rewrite-target: /
 spec:
+  ingressClassName: traefik
   rules:
-    - host: agricloud.tudominio.com   # Cambiar por dominio real
+    - host: agricloud.local   # añadir a /etc/hosts apuntando a 127.0.0.1 (o IP de Rancher Desktop)
       http:
         paths:
           - path: /api
@@ -19,6 +20,13 @@ spec:
                 name: api-gateway
                 port:
                   number: 8080
+          - path: /ws
+            pathType: Prefix
+            backend:
+              service:
+                name: alert-service
+                port:
+                  number: 8085
           - path: /
             pathType: Prefix
             backend:

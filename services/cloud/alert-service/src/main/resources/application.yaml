@@ -40,6 +40,10 @@ rabbitmq:
 tenant:
   header: X-Tenant-ID
   
+services:
+  device:
+    url: ${DEVICE_SERVICE_URL:http://device-service:8083}
+  
 management:
   endpoints:
     web:

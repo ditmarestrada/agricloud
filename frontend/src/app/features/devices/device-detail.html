@@ -1,0 +1,88 @@
+<div class="flex items-center gap-3 mb-6">
+  <a routerLink="/devices" class="text-sm text-muted-foreground hover:text-foreground">← Dispositivos</a>
+</div>
+
+@if (dispositivo(); as d) {
+  <div class="flex items-start justify-between mb-6">
+    <div>
+      <h1 class="text-xl font-semibold text-foreground">{{ d.nombre }}</h1>
+      <p class="text-sm text-muted-foreground mt-1">{{ subtipoLabels[d.subtipo] }}</p>
+    </div>
+    <button
+      type="button"
+      (click)="remove()"
+      [disabled]="deleting()"
+      class="flex items-center gap-2 border border-destructive text-destructive rounded-lg px-3 py-2 text-sm font-medium hover:bg-destructive/10 transition-colors disabled:opacity-50"
+    >
+      <svg lucideTrash2 class="w-4 h-4"></svg>
+      Eliminar
+    </button>
+  </div>
+
+  @if (d.descripcion) {
+    <p class="text-sm text-foreground bg-card border border-border rounded-xl p-4 mb-6">
+      {{ d.descripcion }}
+    </p>
+  }
+
+  <div class="bg-card border border-border rounded-xl p-6 mb-6">
+    <h2 class="font-medium text-foreground mb-3">Estado</h2>
+    <div class="flex flex-wrap gap-2">
+      @for (estado of estados; track estado) {
+        <button
+          type="button"
+          (click)="cambiarEstado(estado)"
+          [disabled]="
+            changingEstado() || estado === d.estado || !transicionesValidas().includes(estado)
+          "
+          class="rounded-full px-3 py-1.5 text-sm font-medium border transition-colors disabled:cursor-not-allowed"
+          [class]="
+            d.estado === estado
+              ? 'bg-primary text-primary-foreground border-primary'
+              : transicionesValidas().includes(estado)
+                ? 'border-border text-muted-foreground hover:bg-muted'
+                : 'border-border text-muted-foreground/40'
+          "
+        >
+          {{ estadoLabels[estado] }}
+        </button>
+      }
+    </div>
+    <p class="text-xs text-muted-foreground mt-2">
+      Solo se muestran habilitadas las transiciones válidas desde el estado actual
+    </p>
+  </div>
+
+  <div class="bg-card border border-border rounded-xl p-6">
+    <h2 class="font-medium text-foreground mb-3">Umbrales de alerta</h2>
+    <form [formGroup]="umbralForm" (ngSubmit)="guardarUmbrales()" class="flex items-end gap-4">
+      <div>
+        <label class="block text-xs text-muted-foreground mb-1">Mínimo</label>
+        <input
+          type="number"
+          step="any"
+          formControlName="umbralMinimo"
+          class="w-32 rounded-lg border border-input px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-ring"
+        />
+      </div>
+      <div>
+        <label class="block text-xs text-muted-foreground mb-1">Máximo</label>
+        <input
+          type="number"
+          step="any"
+          formControlName="umbralMaximo"
+          class="w-32 rounded-lg border border-input px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-ring"
+        />
+      </div>
+      <button
+        type="submit"
+        [disabled]="savingUmbrales()"
+        class="bg-primary text-primary-foreground rounded-lg px-4 py-2 text-sm font-medium hover:opacity-90 transition-opacity disabled:opacity-50"
+      >
+        {{ savingUmbrales() ? 'Guardando…' : 'Guardar' }}
+      </button>
+    </form>
+  </div>
+} @else {
+  <p class="text-sm text-muted-foreground">Dispositivo no encontrado.</p>
+}

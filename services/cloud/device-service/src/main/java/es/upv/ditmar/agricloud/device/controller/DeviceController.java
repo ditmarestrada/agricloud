@@ -70,4 +70,17 @@ public class DeviceController {
             @PathVariable String parcelaId) {
         return ResponseEntity.ok(deviceService.findByParcela(parcelaId));
     }
+
+    /**
+     * Endpoint interno — usado por Alert Service para consultar umbrales.
+     * No requiere X-Tenant-ID en header porque el tenantId viene en la URL
+     * para comunicación interna entre microservicios.
+     */
+    @GetMapping("/{deviceId}/thresholds")
+    public ResponseEntity<DeviceThresholdResponse> getUmbrales(
+            @PathVariable String deviceId,
+            @RequestParam String tenantId) {
+
+        return ResponseEntity.ok(deviceService.getUmbrales(deviceId, tenantId));
+    }
 }

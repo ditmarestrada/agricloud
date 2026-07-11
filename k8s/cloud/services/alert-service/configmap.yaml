@@ -11,4 +11,4 @@ data:
   DB_NAME: "agricloud_alert"
   RABBITMQ_HOST: "rabbitmq.agricloud-infra.svc.cluster.local"
   RABBITMQ_PORT: "5672"
-  WS_ALLOWED_ORIGINS: "http://localhost:4200"
+  WS_ALLOWED_ORIGINS: "http://localhost:4200,http://agricloud.local"

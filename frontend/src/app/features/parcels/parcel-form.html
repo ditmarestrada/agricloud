@@ -1,0 +1,72 @@
+<div class="max-w-lg">
+  <div class="flex items-center gap-3 mb-6">
+    <a [routerLink]="['/farms', fincaId()]" class="text-sm text-muted-foreground hover:text-foreground">← Finca</a>
+  </div>
+
+  <h1 class="text-xl font-semibold text-foreground mb-6">
+    {{ parcelaId() ? 'Editar parcela' : 'Nueva parcela' }}
+  </h1>
+
+  <form [formGroup]="form" (ngSubmit)="submit()" class="flex flex-col gap-4 bg-card border border-border rounded-xl p-6">
+    <div>
+      <label for="nombre" class="block text-sm font-medium text-foreground mb-1">Nombre</label>
+      <input
+        id="nombre"
+        type="text"
+        formControlName="nombre"
+        class="w-full rounded-lg border border-input px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-ring"
+      />
+      @if (form.controls.nombre.touched && form.controls.nombre.invalid) {
+        <p class="text-xs text-destructive mt-1">El nombre es obligatorio</p>
+      }
+    </div>
+
+    <div>
+      <label for="tipoCultivo" class="block text-sm font-medium text-foreground mb-1">Tipo de cultivo</label>
+      <input
+        id="tipoCultivo"
+        type="text"
+        formControlName="tipoCultivo"
+        placeholder="Ej. Cítricos, Olivar, Viñedo"
+        class="w-full rounded-lg border border-input px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-ring"
+      />
+    </div>
+
+    <div>
+      <label class="block text-sm font-medium text-foreground mb-1">Contorno de la parcela</label>
+      <p class="text-xs text-muted-foreground mb-2">
+        La línea punteada gris es el contorno de la finca y el resto de parcelas, solo como referencia
+      </p>
+      <div class="h-80 w-full border border-input rounded-lg overflow-hidden">
+        <app-map-polygon-editor
+          [polygon]="poligono()"
+          [referencePolygons]="referencePolygons()"
+          (polygonChange)="poligono.set($event)"
+          class="block h-full w-full"
+        />
+      </div>
+      @if (fueraDeFinca()) {
+        <p class="text-xs text-accent mt-2">
+          ⚠ El contorno dibujado se sale de los límites de la finca. Puedes guardarlo igual, pero revisa si es correcto.
+        </p>
+      }
+    </div>
+
+    @if (error()) {
+      <p class="text-sm text-destructive">{{ error() }}</p>
+    }
+
+    <div class="flex gap-3 pt-2">
+      <button
+        type="submit"
+        [disabled]="saving()"
+        class="bg-primary text-primary-foreground rounded-lg px-4 py-2 text-sm font-medium hover:opacity-90 transition-opacity disabled:opacity-50"
+      >
+        {{ saving() ? 'Guardando…' : 'Guardar' }}
+      </button>
+      <a [routerLink]="['/farms', fincaId()]" class="text-sm text-muted-foreground hover:text-foreground px-4 py-2">
+        Cancelar
+      </a>
+    </div>
+  </form>
+</div>
