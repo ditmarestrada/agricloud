@@ -1,11 +1,11 @@
 package es.upv.ditmar.agricloud.alert.controller;
 
-import es.upv.ditmar.agricloud.alert.dto.AlertPageResponse;
 import es.upv.ditmar.agricloud.alert.dto.AlertResponse;
 import es.upv.ditmar.agricloud.alert.model.EstadoAlerta;
 import es.upv.ditmar.agricloud.alert.model.Severidad;
 import es.upv.ditmar.agricloud.alert.service.AlertService;
 import lombok.RequiredArgsConstructor;
+import org.springframework.data.domain.Page;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
@@ -19,8 +19,9 @@ public class AlertController {
     private final AlertService alertService;
 
     @GetMapping
-    public ResponseEntity<AlertPageResponse> getAlerts(
+    public ResponseEntity<Page<AlertResponse>> getAlerts(
             @RequestHeader("X-Tenant-ID") String tenantId,
+            @RequestParam(required = false) String fincaId,
             @RequestParam(required = false) String parcelaId,
             @RequestParam(required = false) Severidad severidad,
             @RequestParam(required = false) EstadoAlerta estado,
@@ -30,7 +31,7 @@ public class AlertController {
             @RequestParam(defaultValue = "20") int size) {
 
         return ResponseEntity.ok(
-                alertService.findByFilters(tenantId, parcelaId, severidad, estado, desde, hasta, page, size));
+                alertService.findByFilters(tenantId, fincaId, parcelaId, severidad, estado, desde, hasta, page, size));
     }
 
     @GetMapping("/{id}")

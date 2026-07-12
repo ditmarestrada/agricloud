@@ -18,6 +18,7 @@ public interface AlertRepository extends JpaRepository<Alert, String> {
     @Query("""
             SELECT a FROM Alert a
             WHERE a.tenantId = :tenantId
+            AND (a.fincaId IS NOT NULL OR a.fincaId = :fincaId)  
             AND (:parcelaId IS NULL OR a.parcelaId = :parcelaId)
             AND (:severidad IS NULL OR a.severidad = :severidad)
             AND (:estado IS NULL OR a.estado = :estado)
@@ -27,6 +28,7 @@ public interface AlertRepository extends JpaRepository<Alert, String> {
             """)
     Page<Alert> findByFilters(
             @Param("tenantId") String tenantId,
+            @Param("fincaId") String fincaId,
             @Param("parcelaId") String parcelaId,
             @Param("severidad") Severidad severidad,
             @Param("estado") EstadoAlerta estado,

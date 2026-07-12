@@ -1,0 +1,122 @@
+import { Component, OnInit, computed, inject, signal } from '@angular/core';
+import { DecimalPipe } from '@angular/common';
+import { ReactiveFormsModule, FormBuilder } from '@angular/forms';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
+import { LucideTrash2 } from '@lucide/angular';
+import { ConfirmService } from '../../core/layout/confirm.service';
+import { ToastService } from '../../core/layout/toast.service';
+import { extractErrorMessage } from '../../core/api/http-error.util';
+import {
+  ESTADO_LABELS,
+  EstadoDispositivo,
+  SUBTIPO_LABELS,
+  TRANSICIONES_VALIDAS,
+} from '../../shared/models/dispositivo.model';
+import { DeviceStore } from './device.store';
+
+@Component({
+  selector: 'app-device-detail',
+  imports: [RouterLink, ReactiveFormsModule, LucideTrash2, DecimalPipe],
+  templateUrl: './device-detail.html',
+})
+export class DeviceDetail implements OnInit {
+  private readonly route = inject(ActivatedRoute);
+  private readonly router = inject(Router);
+  private readonly fb = inject(FormBuilder);
+  private readonly confirmService = inject(ConfirmService);
+  private readonly toastService = inject(ToastService);
+  readonly deviceStore = inject(DeviceStore);
+
+  readonly deviceId = signal<string>('');
+  readonly deleting = signal(false);
+  readonly savingUmbrales = signal(false);
+  readonly changingEstado = signal(false);
+
+  readonly estados: EstadoDispositivo[] = ['REGISTRADO', 'CONFIGURADO', 'ACTIVO', 'INACTIVO', 'FALLO'];
+  readonly estadoLabels = ESTADO_LABELS;
+  readonly subtipoLabels = SUBTIPO_LABELS;
+
+  readonly dispositivo = computed(() =>
+    this.deviceStore.dispositivos().find((d) => d.id === this.deviceId()),
+  );
+
+  /** Transiciones permitidas desde el estado actual — el resto de botones van deshabilitados */
+  readonly transicionesValidas = computed(() => {
+    const actual = this.dispositivo()?.estado;
+    return actual ? TRANSICIONES_VALIDAS[actual] : [];
+  });
+
+  readonly umbralForm = this.fb.nonNullable.group({
+    umbralMinimo: [null as number | null],
+    umbralMaximo: [null as number | null],
+  });
+
+  async ngOnInit(): Promise<void> {
+    const id = this.route.snapshot.paramMap.get('deviceId')!;
+    this.deviceId.set(id);
+
+    if (this.deviceStore.dispositivos().length === 0) {
+      await this.deviceStore.loadAll();
+    }
+
+    const d = this.dispositivo();
+    if (d) {
+      this.umbralForm.patchValue({
+        umbralMinimo: d.umbralMinimo ?? null,
+        umbralMaximo: d.umbralMaximo ?? null,
+      });
+    }
+  }
+
+  async cambiarEstado(estado: EstadoDispositivo): Promise<void> {
+    this.changingEstado.set(true);
+    try {
+      await this.deviceStore.updateEstado(this.deviceId(), estado);
+      this.toastService.success(`Estado cambiado a "${this.estadoLabels[estado]}"`);
+    } catch (err) {
+      this.toastService.error(extractErrorMessage(err, 'No se pudo cambiar el estado'));
+    } finally {
+      this.changingEstado.set(false);
+    }
+  }
+
+  async guardarUmbrales(): Promise<void> {
+    this.savingUmbrales.set(true);
+    const { umbralMinimo, umbralMaximo } = this.umbralForm.getRawValue();
+    try {
+      await this.deviceStore.updateUmbrales(this.deviceId(), {
+        umbralMinimo: umbralMinimo ?? undefined,
+        umbralMaximo: umbralMaximo ?? undefined,
+      });
+      this.toastService.success('Umbrales guardados');
+    } catch (err) {
+      this.toastService.error(extractErrorMessage(err, 'No se pudieron guardar los umbrales'));
+    } finally {
+      this.savingUmbrales.set(false);
+    }
+  }
+
+  async remove(): Promise<void> {
+    const confirmed = await this.confirmService.confirm({
+      title: 'Eliminar dispositivo',
+      message: 'Esta acción no se puede deshacer.',
+      confirmLabel: 'Eliminar',
+      danger: true,
+    });
+    if (!confirmed) return;
+
+    const d = this.dispositivo();
+    if (!d) return;
+
+    this.deleting.set(true);
+    try {
+      await this.deviceStore.remove(this.deviceId());
+      this.toastService.success('Dispositivo eliminado');
+      this.router.navigate(['/farms', d.fincaId, 'parcels', d.parcelaId]);
+    } catch (err) {
+      this.toastService.error(extractErrorMessage(err, 'No se pudo eliminar el dispositivo'));
+    } finally {
+      this.deleting.set(false);
+    }
+  }
+}

@@ -1,4 +1,5 @@
 import { Component, OnInit, computed, inject, signal } from '@angular/core';
+import { DecimalPipe } from '@angular/common';
 import { ReactiveFormsModule, FormBuilder } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { LucideTrash2 } from '@lucide/angular';
@@ -15,7 +16,7 @@ import { DeviceStore } from './device.store';
 
 @Component({
   selector: 'app-device-detail',
-  imports: [RouterLink, ReactiveFormsModule, LucideTrash2],
+  imports: [RouterLink, ReactiveFormsModule, LucideTrash2, DecimalPipe],
   templateUrl: './device-detail.html',
 })
 export class DeviceDetail implements OnInit {

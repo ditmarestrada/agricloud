@@ -1,0 +1,129 @@
+<div class="max-w-lg">
+  <div class="flex items-center gap-3 mb-6">
+    <a [routerLink]="['/farms', fincaId(), 'parcels', parcelaId()]" class="text-sm text-muted-foreground hover:text-foreground">
+      ← Parcela
+    </a>
+  </div>
+
+  <h1 class="text-xl font-semibold text-foreground mb-6">
+    {{ deviceId() ? 'Editar dispositivo' : 'Nuevo dispositivo' }}
+  </h1>
+
+  <form [formGroup]="form" (ngSubmit)="submit()" class="flex flex-col gap-4 bg-card border border-border rounded-xl p-6">
+    <div>
+      <label for="nombre" class="block text-sm font-medium text-foreground mb-1">Nombre</label>
+      <input
+        id="nombre"
+        type="text"
+        formControlName="nombre"
+        class="w-full rounded-lg border border-input px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-ring"
+      />
+      @if (form.controls.nombre.touched && form.controls.nombre.invalid) {
+        <p class="text-xs text-destructive mt-1">El nombre es obligatorio</p>
+      }
+    </div>
+
+    @if (!deviceId()) {
+      <div class="grid grid-cols-2 gap-4">
+        <div>
+          <label for="tipo" class="block text-sm font-medium text-foreground mb-1">Tipo</label>
+          <select
+            id="tipo"
+            [ngModel]="tipoCreacion()"
+            (ngModelChange)="onTipoChange($event)"
+            [ngModelOptions]="{ standalone: true }"
+            class="w-full rounded-lg border border-input px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-ring"
+          >
+            @for (t of tipos; track t) {
+              <option [value]="t">{{ t === 'SENSOR' ? 'Sensor' : 'Actuador' }}</option>
+            }
+          </select>
+        </div>
+
+        <div>
+          <label for="subtipo" class="block text-sm font-medium text-foreground mb-1">Subtipo</label>
+          <select
+            id="subtipo"
+            [ngModel]="subtipoCreacion()"
+            (ngModelChange)="subtipoCreacion.set($event)"
+            [ngModelOptions]="{ standalone: true }"
+            class="w-full rounded-lg border border-input px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-ring"
+          >
+            @for (s of subtiposDisponibles(); track s) {
+              <option [value]="s">{{ subtipoLabels[s] }}</option>
+            }
+          </select>
+        </div>
+      </div>
+    } @else {
+      <p class="text-xs text-muted-foreground -mt-2">
+        El tipo y subtipo no se pueden cambiar después de crear el dispositivo
+      </p>
+    }
+
+    <div>
+      <label for="descripcion" class="block text-sm font-medium text-foreground mb-1">Descripción</label>
+      <textarea
+        id="descripcion"
+        formControlName="descripcion"
+        rows="2"
+        class="w-full rounded-lg border border-input px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-ring"
+      ></textarea>
+    </div>
+
+    <div>
+      <label class="block text-sm font-medium text-foreground mb-1">Ubicación en la parcela (opcional)</label>
+      <p class="text-xs text-muted-foreground mb-2">Haz click en el mapa para colocar el dispositivo, o arrastra el marcador</p>
+      <div class="h-64 w-full border border-input rounded-lg overflow-hidden">
+        <app-map-point-editor
+          [point]="coordenadas()"
+          [referencePolygon]="parcelaPoligono()"
+          (pointChange)="coordenadas.set($event)"
+          class="block h-full w-full"
+        />
+      </div>
+    </div>
+
+    @if (esSensor()) {
+      <div>
+        <label class="block text-sm font-medium text-foreground mb-1">Umbrales de alerta (opcional)</label>
+        <div class="grid grid-cols-2 gap-4">
+          <input
+            type="number"
+            step="any"
+            formControlName="umbralMinimo"
+            placeholder="Mínimo"
+            class="w-full rounded-lg border border-input px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-ring"
+          />
+          <input
+            type="number"
+            step="any"
+            formControlName="umbralMaximo"
+            placeholder="Máximo"
+            class="w-full rounded-lg border border-input px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-ring"
+          />
+        </div>
+      </div>
+    }
+
+    @if (error()) {
+      <p class="text-sm text-destructive">{{ error() }}</p>
+    }
+
+    <div class="flex gap-3 pt-2">
+      <button
+        type="submit"
+        [disabled]="saving()"
+        class="bg-primary text-primary-foreground rounded-lg px-4 py-2 text-sm font-medium hover:opacity-90 transition-opacity disabled:opacity-50"
+      >
+        {{ saving() ? 'Guardando…' : 'Guardar' }}
+      </button>
+      <a
+        [routerLink]="['/farms', fincaId(), 'parcels', parcelaId()]"
+        class="text-sm text-muted-foreground hover:text-foreground px-4 py-2"
+      >
+        Cancelar
+      </a>
+    </div>
+  </form>
+</div>

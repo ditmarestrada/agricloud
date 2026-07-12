@@ -22,6 +22,11 @@ export const routes: Routes = [
         loadChildren: () =>
           import('./features/devices/devices.routes').then((m) => m.DEVICES_ROUTES),
       },
+      {
+        path: 'monitoring',
+        loadChildren: () =>
+          import('./features/monitoring/monitoring.routes').then((m) => m.MONITORING_ROUTES),
+      },
     ],
   },
 ];

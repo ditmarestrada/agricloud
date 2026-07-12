@@ -17,6 +17,9 @@
           "builder": "@angular/build:application",
           "options": {
             "browser": "src/main.ts",
+            "polyfills": [
+              "src/polyfills.ts"
+            ],
             "tsConfig": "tsconfig.app.json",
             "assets": [
               {
@@ -30,7 +33,9 @@
             "allowedCommonJsDependencies": [
               "leaflet",
               "@geoman-io/leaflet-geoman-free",
-              "rbush"
+              "rbush",
+              "@stomp/stompjs",
+              "sockjs-client"
             ]
           },
           "configurations": {

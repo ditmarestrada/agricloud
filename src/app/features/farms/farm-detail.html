@@ -1,0 +1,90 @@
+<div class="flex items-center gap-3 mb-6">
+  <a routerLink="/farms" class="text-sm text-muted-foreground hover:text-foreground">← Fincas</a>
+</div>
+
+@if (finca(); as f) {
+  <div class="flex items-start justify-between mb-6">
+    <div>
+      <h1 class="text-xl font-semibold text-foreground">{{ f.nombre }}</h1>
+      @if (f.ubicacion) {
+        <p class="text-sm text-muted-foreground mt-1">{{ f.ubicacion }}</p>
+      }
+    </div>
+    <div class="flex gap-2">
+      <a
+        [routerLink]="['/farms', f.id, 'edit']"
+        class="flex items-center gap-2 border border-border rounded-lg px-3 py-2 text-sm font-medium hover:bg-muted transition-colors"
+      >
+        <svg lucidePencil class="w-4 h-4"></svg>
+        Editar
+      </a>
+      <button
+        type="button"
+        (click)="remove()"
+        [disabled]="deleting()"
+        class="flex items-center gap-2 border border-destructive text-destructive rounded-lg px-3 py-2 text-sm font-medium hover:bg-destructive/10 transition-colors disabled:opacity-50"
+      >
+        <svg lucideTrash2 class="w-4 h-4"></svg>
+        Eliminar
+      </button>
+    </div>
+  </div>
+
+  @if (f.descripcion) {
+    <p class="text-sm text-foreground bg-card border border-border rounded-xl p-4 mb-6">
+      {{ f.descripcion }}
+    </p>
+  }
+
+  @if (f.poligono) {
+    <div class="h-64 w-full rounded-xl overflow-hidden border border-border mb-6">
+      <app-map-polygon-viewer
+        [polygon]="f.poligono"
+        [referencePolygons]="parcelasPoligonos()"
+        class="block h-full w-full"
+      />
+    </div>
+  }
+
+  <div class="flex items-center justify-between mb-3">
+    <h2 class="font-medium text-foreground">Parcelas</h2>
+    <a
+      [routerLink]="['/farms', f.id, 'parcels', 'new']"
+      class="flex items-center gap-2 border border-border rounded-lg px-3 py-1.5 text-sm font-medium hover:bg-muted transition-colors"
+    >
+      <svg lucidePlus class="w-4 h-4"></svg>
+      Nueva parcela
+    </a>
+  </div>
+
+  @if (parcelStore.loading()) {
+    <p class="text-sm text-muted-foreground">Cargando parcelas…</p>
+  } @else if (parcelStore.parcelas().length === 0) {
+    <div class="bg-card border border-border rounded-xl p-8 text-center text-sm text-muted-foreground">
+      Todavía no hay parcelas en esta finca
+    </div>
+  } @else {
+    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+      @for (parcela of parcelStore.parcelas(); track parcela.id) {
+        <a
+          [routerLink]="['/farms', f.id, 'parcels', parcela.id]"
+          class="bg-card border border-border rounded-xl p-4 hover:border-primary transition-colors"
+        >
+          <div class="flex items-start gap-3">
+            <div class="w-10 h-10 rounded-lg bg-accent/10 flex items-center justify-center shrink-0">
+              <svg lucideSprout class="w-5 h-5 text-accent"></svg>
+            </div>
+            <div class="min-w-0">
+              <h3 class="font-medium text-foreground truncate">{{ parcela.nombre }}</h3>
+              @if (parcela.tipoCultivo) {
+                <p class="text-sm text-muted-foreground truncate">{{ parcela.tipoCultivo }}</p>
+              }
+            </div>
+          </div>
+        </a>
+      }
+    </div>
+  }
+} @else {
+  <p class="text-sm text-muted-foreground">Finca no encontrada.</p>
+}

@@ -1,69 +1,59 @@
-# agricloud
+# Frontend
 
-Plataforma SaaS Multi-Tenant basada en Microservicios e IoT Edge-Cloud para la
-Gestión Inteligente de Cultivos de Pequeños Agricultores en España.
+This project was generated using [Angular CLI](https://github.com/angular/angular-cli) version 21.2.18.
 
-**TFM — Máster Universitario en Ingeniería y Tecnología de Sistemas Software (MUITSS)**
-**Universitat Politècnica de València — Junio 2026**
+## Development server
 
-## Arquitectura
+To start a local development server, run:
 
-El sistema se organiza en tres capas:
-- **Campo**: simuladores Spring Boot que publican datos MQTT cada 30s
-- **Edge**: K3s local con Mosquitto, TimescaleDB, inferencia TFLite autónoma
-- **Cloud**: K3s en Oracle Cloud Free Tier con 6 microservicios + API Gateway
-
-## Stack Tecnológico
-
-| Capa | Tecnología |
-|---|---|
-| Microservicios | Java 21 + Spring Boot 3.x |
-| API Gateway | Spring Cloud Gateway + NGINX |
-| Autenticación | Spring Security + JWT |
-| MQTT cloud | EMQX |
-| MQTT edge | Mosquitto |
-| Mensajería | RabbitMQ |
-| BD relacional | PostgreSQL + PostGIS |
-| BD temporal | TimescaleDB |
-| IA edge | TensorFlow Lite Java API |
-| Orquestación | K3s (cloud + edge) |
-| Frontend | Angular 21 + Leaflet.js + Chart.js |
-
-## Inicio Rápido
-
-### 1. Configurar secrets
 ```bash
-cp .env.example .env
-# Editar .env con valores reales
-# Rellenar los secret.yaml en k8s/ antes de aplicar
+ng serve
 ```
 
-### 2. Desplegar infraestructura cloud
+Once the server is running, open your browser and navigate to `http://localhost:4200/`. The application will automatically reload whenever you modify any of the source files.
+
+## Code scaffolding
+
+Angular CLI includes powerful code scaffolding tools. To generate a new component, run:
+
 ```bash
-kubectl apply -f k8s/cloud/namespace.yaml
-kubectl apply -f k8s/cloud/rbac/
-kubectl apply -f k8s/cloud/infra/postgres/
-kubectl apply -f k8s/cloud/infra/timescaledb/
-kubectl apply -f k8s/cloud/infra/rabbitmq/
-kubectl apply -f k8s/cloud/infra/emqx/
-kubectl apply -f k8s/cloud/infra/nginx/
+ng generate component component-name
 ```
 
-### 3. Desplegar un microservicio
+For a complete list of available schematics (such as `components`, `directives`, or `pipes`), run:
+
 ```bash
-./scripts/deploy.sh auth-service cloud
+ng generate --help
 ```
 
-### 4. Desplegar infraestructura edge
+## Building
+
+To build the project run:
+
 ```bash
-kubectl apply -f k8s/edge/namespace.yaml
-kubectl apply -f k8s/edge/infra/mosquitto/
-kubectl apply -f k8s/edge/infra/timescaledb/
+ng build
 ```
 
-## Documentación
+This will compile your project and store the build artifacts in the `dist/` directory. By default, the production build optimizes your application for performance and speed.
 
-- [Arquitectura](docs/arquitectura.md)
-- [Modelo de datos](docs/modelo-datos.md)
-- [Tópicos MQTT](docs/mqtt-topics.md)
-- [Guía de despliegue](docs/despliegue.md)
+## Running unit tests
+
+To execute unit tests with the [Vitest](https://vitest.dev/) test runner, use the following command:
+
+```bash
+ng test
+```
+
+## Running end-to-end tests
+
+For end-to-end (e2e) testing, run:
+
+```bash
+ng e2e
+```
+
+Angular CLI does not come with an end-to-end testing framework by default. You can choose one that suits your needs.
+
+## Additional Resources
+
+For more information on using the Angular CLI, including detailed command references, visit the [Angular CLI Overview and Command Reference](https://angular.dev/tools/cli) page.

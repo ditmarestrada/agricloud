@@ -8,16 +8,30 @@
       <h1 class="text-xl font-semibold text-foreground">{{ d.nombre }}</h1>
       <p class="text-sm text-muted-foreground mt-1">{{ subtipoLabels[d.subtipo] }}</p>
     </div>
-    <button
-      type="button"
-      (click)="remove()"
-      [disabled]="deleting()"
-      class="flex items-center gap-2 border border-destructive text-destructive rounded-lg px-3 py-2 text-sm font-medium hover:bg-destructive/10 transition-colors disabled:opacity-50"
-    >
-      <svg lucideTrash2 class="w-4 h-4"></svg>
-      Eliminar
-    </button>
+    <div class="flex gap-2">
+      <a
+        [routerLink]="['/devices', d.id, 'edit']"
+        class="flex items-center gap-2 border border-border rounded-lg px-3 py-2 text-sm font-medium hover:bg-muted transition-colors"
+      >
+        Editar
+      </a>
+      <button
+        type="button"
+        (click)="remove()"
+        [disabled]="deleting()"
+        class="flex items-center gap-2 border border-destructive text-destructive rounded-lg px-3 py-2 text-sm font-medium hover:bg-destructive/10 transition-colors disabled:opacity-50"
+      >
+        <svg lucideTrash2 class="w-4 h-4"></svg>
+        Eliminar
+      </button>
+    </div>
   </div>
+
+  @if (d.coordenadas) {
+    <p class="text-xs text-muted-foreground mb-6">
+      📍 {{ d.coordenadas.coordinates[1] | number: '1.5-5' }}, {{ d.coordenadas.coordinates[0] | number: '1.5-5' }}
+    </p>
+  }
 
   @if (d.descripcion) {
     <p class="text-sm text-foreground bg-card border border-border rounded-xl p-4 mb-6">

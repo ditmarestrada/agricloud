@@ -1,7 +1,6 @@
 package es.upv.ditmar.agricloud.alert.service;
 
 import es.upv.ditmar.agricloud.alert.dto.AlertNotification;
-import es.upv.ditmar.agricloud.alert.dto.AlertPageResponse;
 import es.upv.ditmar.agricloud.alert.dto.AlertResponse;
 import es.upv.ditmar.agricloud.alert.model.*;
 import es.upv.ditmar.agricloud.alert.repository.AlertRepository;
@@ -63,22 +62,16 @@ public class AlertService {
                 .build());
     }
 
-    public AlertPageResponse findByFilters(String tenantId, String parcelaId,
+    public  Page<AlertResponse> findByFilters(String tenantId, String fincaId, String parcelaId,
                                            Severidad severidad, EstadoAlerta estado,
                                            Instant desde, Instant hasta,
                                            int page, int size) {
 
-        Page<Alert> result = alertRepository.findByFilters(
-                tenantId, parcelaId, severidad, estado, desde, hasta,
-                PageRequest.of(page, size));
-
-        return AlertPageResponse.builder()
-                .content(result.getContent().stream().map(this::toResponse).toList())
-                .totalElements(result.getTotalElements())
-                .totalPages(result.getTotalPages())
-                .page(result.getNumber())
-                .size(result.getSize())
-                .build();
+        return alertRepository.findByFilters(
+                        tenantId, fincaId, parcelaId, severidad, estado, desde, hasta,
+                        PageRequest.of(page, size))
+                .map(this::toResponse);
+    
     }
 
     public AlertResponse findById(String tenantId, String id) {

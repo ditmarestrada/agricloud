@@ -1,0 +1,14 @@
+@import 'tailwindcss';
+
+/* Leaflet + herramienta de dibujo (Geoman) — deben ser globales, no por componente */
+@import 'leaflet/dist/leaflet.css';
+@import '@geoman-io/leaflet-geoman-free/dist/leaflet-geoman.css';
+
+/* Design tokens (paleta AgriCloud) */
+@import './styles/tokens.css';
+
+/* Layout base (sidebar/header) */
+@import './styles/layout.css';
+
+/* Theming de Leaflet (mapa) */
+@import './styles/leaflet.css';

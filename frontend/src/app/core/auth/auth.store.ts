@@ -3,6 +3,7 @@ import { patchState, signalStore, withComputed, withMethods, withState } from '@
 import { firstValueFrom } from 'rxjs';
 import { LoginRequest, RegisterRequest, Rol } from '../../shared/models/auth.model';
 import { AuthService } from './auth.service';
+import { WebSocketService } from '../websocket/websocket.service';
 
 interface AuthState {
   token: string | null;
@@ -29,7 +30,7 @@ export const AuthStore = signalStore(
     isAuthenticated: computed(() => token() !== null),
     isAdmin: computed(() => rol() === 'ADMIN_PLATAFORMA'),
   })),
-  withMethods((store, authService = inject(AuthService)) => ({
+  withMethods((store, authService = inject(AuthService), webSocketService = inject(WebSocketService)) => ({
     async login(payload: LoginRequest) {
       patchState(store, { loading: true, error: null });
       try {
@@ -65,6 +66,7 @@ export const AuthStore = signalStore(
     },
 
     logout() {
+      webSocketService.disconnect();
       patchState(store, initialState);
     },
   })),

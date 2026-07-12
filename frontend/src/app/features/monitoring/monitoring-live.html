@@ -1,0 +1,49 @@
+<div class="flex flex-col h-[calc(100vh-var(--header-height)-3rem)]">
+  <div class="flex items-center justify-between mb-4">
+    <div class="flex items-center gap-3">
+      <a routerLink="/monitoring" class="text-sm text-muted-foreground hover:text-foreground">← Fincas</a>
+      @if (monitoringStore.finca(); as f) {
+        <h1 class="text-lg font-semibold text-foreground">{{ f.nombre }}</h1>
+      }
+    </div>
+
+    <div class="flex items-center gap-4 text-sm">
+      <span class="flex items-center gap-1.5 text-muted-foreground">
+        <span
+          class="w-2 h-2 rounded-full"
+          [class]="webSocketService.connected() ? 'bg-status-ok' : 'bg-status-critical'"
+        ></span>
+        {{ webSocketService.connected() ? 'En vivo' : 'Sin conexión' }}
+      </span>
+      <span class="text-status-ok font-medium">{{ monitoringStore.activos() }} activos</span>
+      @if (monitoringStore.enFallo() > 0) {
+        <span class="text-status-critical font-medium">{{ monitoringStore.enFallo() }} en fallo</span>
+      }
+    </div>
+  </div>
+
+  @if (monitoringStore.loading()) {
+    <p class="text-sm text-muted-foreground">Cargando finca…</p>
+  } @else if (monitoringStore.error()) {
+    <p class="text-sm text-destructive">{{ monitoringStore.error() }}</p>
+  } @else if (monitoringStore.finca(); as f) {
+    <div class="flex-1 flex gap-4 min-h-0">
+      <div class="flex-1 rounded-xl overflow-hidden border border-border">
+        <app-monitoring-map
+          [finca]="f"
+          [parcelas]="monitoringStore.parcelas()"
+          [dispositivos]="monitoringStore.dispositivos()"
+          (deviceClick)="onDeviceClick($event)"
+          (parcelaClick)="onParcelaClick($event)"
+          class="block h-full w-full"
+        />
+      </div>
+
+      @if (selectedDevice(); as d) {
+        <div class="w-80 shrink-0 rounded-xl overflow-hidden border border-border">
+          <app-device-panel [dispositivo]="d" (close)="closePanel()" />
+        </div>
+      }
+    </div>
+  }
+</div>
