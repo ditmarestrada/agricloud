@@ -9,6 +9,7 @@ import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Repository;
 
 import java.time.Instant;
+import java.util.List;
 import java.util.Optional;
 
 @Repository
@@ -27,7 +28,8 @@ public class TimescaleDailySummaryQueryRepository implements DailySummaryQueryRe
 
     @Override
     public Optional<DailySummaryDto> findLatestByParcela(String tenantId, String parcelaId) {
-        return dailySummaryJpaRepository.findLatestByParcela(
+        List<DailySummaryDto> results = dailySummaryJpaRepository.findLatestByParcela(
                 tenantId, parcelaId, PageRequest.of(0, 1));
+        return results.isEmpty() ? Optional.empty() : Optional.of(results.get(0));
     }
 }

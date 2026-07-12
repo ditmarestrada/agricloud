@@ -8,7 +8,7 @@ import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
 import java.time.Instant;
-import java.util.Optional;
+import java.util.List;
 
 public interface DailySummaryJpaRepository extends JpaRepository<DailySummaryJpaEntity, String> {
 
@@ -43,7 +43,7 @@ public interface DailySummaryJpaRepository extends JpaRepository<DailySummaryJpa
             AND d.parcelaId = :parcelaId
             ORDER BY d.dayStart DESC
             """)
-    Optional<DailySummaryDto> findLatestByParcela(
+    List<DailySummaryDto> findLatestByParcela(
             @Param("tenantId") String tenantId,
             @Param("parcelaId") String parcelaId,
             Pageable pageable);

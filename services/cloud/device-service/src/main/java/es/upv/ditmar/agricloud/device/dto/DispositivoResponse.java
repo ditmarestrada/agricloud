@@ -25,8 +25,6 @@ public class DispositivoResponse {
     private SubtipoDispositivo subtipo;
     private EstadoDispositivo estado;
     private GeoJsonPoint coordenadas;
-    private Double umbralMinimo;
-    private Double umbralMaximo;
     private String descripcion;
     private Instant createdAt;
     private Instant updatedAt;

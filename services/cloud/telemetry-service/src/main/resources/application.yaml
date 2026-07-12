@@ -24,7 +24,7 @@ spring:
     host: ${RABBITMQ_HOST:localhost}
     port: ${RABBITMQ_PORT:5672}
     username: ${RABBITMQ_USER:agri_rabbit_user}
-    password: ${RABBITMQ_PASSWORD:changeme}
+    password: ${RABBITMQ_PASSWORD:RabbitMQ2024!}
     virtual-host: /
 
 mqtt:

@@ -1,6 +1,7 @@
 package es.upv.ditmar.agricloud.telemetry.infrastructure.persistence;
 
 import es.upv.ditmar.agricloud.telemetry.application.dto.HourlyAggregateHistoryDto;
+import es.upv.ditmar.agricloud.telemetry.application.dto.HourlyDataPoint;
 import es.upv.ditmar.agricloud.telemetry.application.dto.LatestHourlyDto;
 import es.upv.ditmar.agricloud.telemetry.application.port.HourlyAggregateQueryRepository;
 import lombok.RequiredArgsConstructor;
@@ -19,7 +20,7 @@ public class TimescaleHourlyAggregateQueryRepository implements HourlyAggregateQ
     public HourlyAggregateHistoryDto findHistory(String tenantId, String parcelaId,
                                                  String tipoSensor, Instant desde,
                                                  Instant hasta) {
-        List<HourlyAggregateHistoryDto.HourlyDataPoint> puntos =
+        List<HourlyDataPoint> puntos =
                 hourlyAggregateJpaRepository.findHistory(
                         tenantId, parcelaId, tipoSensor, desde, hasta);
 

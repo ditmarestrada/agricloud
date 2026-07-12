@@ -52,13 +52,6 @@ public class DeviceController {
         return ResponseEntity.ok(deviceService.cambiarEstado(deviceId, request));
     }
 
-    @PatchMapping("/{deviceId}/umbrales")
-    public ResponseEntity<DispositivoResponse> configurarUmbrales(
-            @PathVariable String deviceId,
-            @RequestBody UmbralRequest request) {
-        return ResponseEntity.ok(deviceService.configurarUmbrales(deviceId, request));
-    }
-
     @DeleteMapping("/{deviceId}")
     public ResponseEntity<Void> delete(@PathVariable String deviceId) {
         deviceService.delete(deviceId);
@@ -69,18 +62,5 @@ public class DeviceController {
     public ResponseEntity<List<DispositivoResponse>> findByParcela(
             @PathVariable String parcelaId) {
         return ResponseEntity.ok(deviceService.findByParcela(parcelaId));
-    }
-
-    /**
-     * Endpoint interno — usado por Alert Service para consultar umbrales.
-     * No requiere X-Tenant-ID en header porque el tenantId viene en la URL
-     * para comunicación interna entre microservicios.
-     */
-    @GetMapping("/{deviceId}/thresholds")
-    public ResponseEntity<DeviceThresholdResponse> getUmbrales(
-            @PathVariable String deviceId,
-            @RequestParam String tenantId) {
-
-        return ResponseEntity.ok(deviceService.getUmbrales(deviceId, tenantId));
     }
 }

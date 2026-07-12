@@ -11,6 +11,4 @@ public class DispositivoUpdateRequest {
 
     private String descripcion;
     private GeoJsonPoint coordenadas;
-    private Double umbralMinimo;
-    private Double umbralMaximo;
 }

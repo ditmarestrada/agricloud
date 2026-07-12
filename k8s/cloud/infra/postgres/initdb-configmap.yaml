@@ -11,4 +11,3 @@ data:
     CREATE DATABASE agricloud_device;
     CREATE DATABASE agricloud_alert;
     CREATE DATABASE agricloud_aimodel;
-    CREATE DATABASE agricloud_telemetry;

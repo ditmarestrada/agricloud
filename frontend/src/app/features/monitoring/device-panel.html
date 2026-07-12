@@ -42,9 +42,31 @@
       </div>
     }
 
-    <div class="bg-muted rounded-lg p-4 text-center text-xs text-muted-foreground">
-      Histórico de lecturas — próximamente
-    </div>
+    @if (dispositivo().tipo === 'SENSOR') {
+      <div>
+        <p class="text-muted-foreground text-sm mb-2">Últimos 7 días</p>
+        @if (chartLoading()) {
+          <div class="h-40 flex items-center justify-center text-xs text-muted-foreground">
+            Cargando histórico…
+          </div>
+        } @else if (chartData().length === 0) {
+          <div class="h-40 flex items-center justify-center text-xs text-muted-foreground text-center px-4">
+            Sin datos históricos todavía para este sensor
+          </div>
+        } @else {
+          <div class="h-40">
+            <app-sensor-line-chart [dataPoints]="chartData()" [unidad]="chartUnidad()" />
+          </div>
+          <p class="text-[10px] text-muted-foreground mt-1">
+            Promedio horario de la parcela — si hay más de un sensor del mismo tipo, se combinan
+          </p>
+        }
+      </div>
+    } @else {
+      <div class="bg-muted rounded-lg p-4 text-center text-xs text-muted-foreground">
+        Los actuadores no generan histórico de lecturas
+      </div>
+    }
 
     <a
       [routerLink]="['/devices', dispositivo().id]"

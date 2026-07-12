@@ -9,7 +9,7 @@ import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
 import java.time.Instant;
-import java.util.Optional;
+import java.util.List;
 
 public interface AlertJpaRepository extends JpaRepository<AlertJpaEntity, String> {
     // Para escritura — save() ya viene de JpaRepository ✅
@@ -48,7 +48,7 @@ public interface AlertJpaRepository extends JpaRepository<AlertJpaEntity, String
             AND a.deviceId = :deviceId
             ORDER BY a.occurredAt DESC
             """)
-    Optional<AlertDto> findLatestByDevice(
+    List<AlertDto> findLatestByDevice(
             @Param("tenantId") String tenantId,
             @Param("deviceId") String deviceId,
             Pageable pageable);

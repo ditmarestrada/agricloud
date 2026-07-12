@@ -26,6 +26,4 @@ public class DispositivoRequest {
 
     private String descripcion;
     private GeoJsonPoint coordenadas;
-    private Double umbralMinimo;
-    private Double umbralMaximo;
 }

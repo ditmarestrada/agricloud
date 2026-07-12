@@ -1,6 +1,6 @@
 package es.upv.ditmar.agricloud.telemetry.infrastructure.persistence;
 
-import es.upv.ditmar.agricloud.telemetry.application.dto.HourlyAggregateHistoryDto;
+import es.upv.ditmar.agricloud.telemetry.application.dto.HourlyDataPoint;
 import es.upv.ditmar.agricloud.telemetry.application.dto.LatestHourlyDto;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
@@ -10,19 +10,19 @@ import java.time.Instant;
 import java.util.List;
 
 public interface HourlyAggregateJpaRepository extends JpaRepository<HourlyAggregateJpaEntity, String> {
-
+    
     @Query("""
-            SELECT new es.upv.ditmar.agricloud.telemetry.application.dto.HourlyAggregateHistoryDto.HourlyDataPoint(
-                h.periodStart, h.valorMedio, h.valorMinimo, h.valorMaximo, h.numLecturas, h.unidad)
-            FROM HourlyAggregateJpaEntity h
-            WHERE h.tenantId = :tenantId
-            AND h.parcelaId = :parcelaId
-            AND h.tipoSensor = :tipoSensor
-            AND h.periodStart >= :desde
-            AND h.periodStart <= :hasta
-            ORDER BY h.periodStart ASC
-            """)
-    List<HourlyAggregateHistoryDto.HourlyDataPoint> findHistory(
+        SELECT new es.upv.ditmar.agricloud.telemetry.application.dto.HourlyDataPoint(
+            h.periodStart, h.valorMedio, h.valorMinimo, h.valorMaximo, h.numLecturas, h.unidad)
+        FROM HourlyAggregateJpaEntity h
+        WHERE h.tenantId = :tenantId
+        AND h.parcelaId = :parcelaId
+        AND h.tipoSensor = :tipoSensor
+        AND h.periodStart >= :desde
+        AND h.periodStart <= :hasta
+        ORDER BY h.periodStart ASC
+        """)
+    List<HourlyDataPoint>  findHistory(
             @Param("tenantId") String tenantId,
             @Param("parcelaId") String parcelaId,
             @Param("tipoSensor") String tipoSensor,

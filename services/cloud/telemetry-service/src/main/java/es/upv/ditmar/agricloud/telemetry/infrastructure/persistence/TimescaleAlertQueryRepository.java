@@ -10,6 +10,7 @@ import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Repository;
 
 import java.time.Instant;
+import java.util.List;
 import java.util.Optional;
 
 @Repository
@@ -29,7 +30,8 @@ public class TimescaleAlertQueryRepository implements AlertQueryRepository {
 
     @Override
     public Optional<AlertDto> findLatestByDevice(String tenantId, String deviceId) {
-        return alertJpaRepository.findLatestByDevice(
+        List<AlertDto> results = alertJpaRepository.findLatestByDevice(
                 tenantId, deviceId, PageRequest.of(0, 1));
+        return results.isEmpty() ? Optional.empty() : Optional.of(results.get(0));
     }
 }

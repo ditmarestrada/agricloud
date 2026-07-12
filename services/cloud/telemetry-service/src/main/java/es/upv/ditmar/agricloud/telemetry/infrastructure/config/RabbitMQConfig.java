@@ -17,12 +17,6 @@ public class RabbitMQConfig {
     @Value("${rabbitmq.routing-key.alert}")
     private String routingKeyAlert;
 
-    @Value("${rabbitmq.routing-key.hourly}")
-    private String routingKeyHourly;
-
-    @Value("${rabbitmq.routing-key.daily}")
-    private String routingKeyDaily;
-
     @Bean
     public TopicExchange telemetryExchange() {
         return new TopicExchange(exchangeName, true, false);
@@ -47,17 +41,7 @@ public class RabbitMQConfig {
     public Binding alertBinding(Queue alertQueue, TopicExchange telemetryExchange) {
         return BindingBuilder.bind(alertQueue).to(telemetryExchange).with(routingKeyAlert);
     }
-
-    @Bean
-    public Binding hourlyBinding(Queue hourlyQueue, TopicExchange telemetryExchange) {
-        return BindingBuilder.bind(hourlyQueue).to(telemetryExchange).with(routingKeyHourly);
-    }
-
-    @Bean
-    public Binding dailyBinding(Queue dailyQueue, TopicExchange telemetryExchange) {
-        return BindingBuilder.bind(dailyQueue).to(telemetryExchange).with(routingKeyDaily);
-    }
-
+    
     @Bean
     public Jackson2JsonMessageConverter messageConverter() {
         return new Jackson2JsonMessageConverter();
