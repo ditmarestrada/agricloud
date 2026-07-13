@@ -84,21 +84,28 @@
       </div>
     </div>
 
-    @if (esSensor()) {
+    @if (!deviceId() && tipoCreacion() === 'SENSOR') {
       <div>
         <label class="block text-sm font-medium text-foreground mb-1">Umbrales de alerta (opcional)</label>
+        <p class="text-xs text-muted-foreground mb-2">
+          Si dejas esto vacío, el dispositivo queda "Registrado" — podrás configurar el umbral y activarlo después desde su detalle
+        </p>
         <div class="grid grid-cols-2 gap-4">
           <input
             type="number"
             step="any"
-            formControlName="umbralMinimo"
+            [ngModel]="umbralMinimo()"
+            (ngModelChange)="umbralMinimo.set($event)"
+            [ngModelOptions]="{ standalone: true }"
             placeholder="Mínimo"
             class="w-full rounded-lg border border-input px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-ring"
           />
           <input
             type="number"
             step="any"
-            formControlName="umbralMaximo"
+            [ngModel]="umbralMaximo()"
+            (ngModelChange)="umbralMaximo.set($event)"
+            [ngModelOptions]="{ standalone: true }"
             placeholder="Máximo"
             class="w-full rounded-lg border border-input px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-ring"
           />

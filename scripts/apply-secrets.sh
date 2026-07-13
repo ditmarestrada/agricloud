@@ -114,6 +114,31 @@ kubectl create secret generic mosquitto-secret \
   -n agricloud-edge-infra --dry-run=client -o yaml | kubectl apply -f -
 ok "mosquitto-secret"
 
+# ============================================================
+# EDGE — Microservicios
+# ============================================================
+
+log "Edge — TimescaleDB credentials..."
+kubectl create secret generic edge-db-credentials \
+  --from-literal=DB_USER=$TIMESCALE_EDGE_USER \
+  --from-literal=DB_PASSWORD=$TIMESCALE_EDGE_PASSWORD \
+  -n agricloud-edge --dry-run=client -o yaml | kubectl apply -f -
+ok "edge-db-credentials"
+
+log "Edge — EMQX credentials..."
+kubectl create secret generic edge-emqx-credentials \
+  --from-literal=MQTT_CLOUD_USERNAME=$EMQX_CLOUD_USER \
+  --from-literal=MQTT_CLOUD_PASSWORD=$EMQX_CLOUD_PASSWORD \
+  -n agricloud-edge --dry-run=client -o yaml | kubectl apply -f -
+ok "edge-emqx-credentials"
+
+log "Edge — Mosquitto credentials..."
+kubectl create secret generic edge-mosquitto-credentials \
+  --from-literal=MQTT_LOCAL_USERNAME=$MOSQUITTO_USER \
+  --from-literal=MQTT_LOCAL_PASSWORD=$MOSQUITTO_PASSWORD \
+  -n agricloud-edge --dry-run=client -o yaml | kubectl apply -f -
+ok "edge-mosquitto-credentials"
+
 echo ""
 echo "======================================================"
 echo -e "${GREEN}✔ Todos los secrets aplicados correctamente${NC}"

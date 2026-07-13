@@ -1,4 +1,3 @@
-# Edge AI — inferencia TFLite autónoma, decisión de riego, agregados
 apiVersion: apps/v1
 kind: Deployment
 metadata:
@@ -14,11 +13,24 @@ spec:
       labels:
         app: edge-ai
     spec:
+      imagePullSecrets:
+        - name: ghcr-secret
       containers:
         - name: edge-ai
-          image: ghcr.io/tu-usuario-github/agricloud/edge-ai:latest
+          image: ghcr.io/ditmarestrada/agricloud/edge-ai:latest
           ports:
             - containerPort: 9082
           envFrom:
             - configMapRef:
                 name: edge-ai-config
+            - secretRef:
+                name: edge-db-credentials
+            - secretRef:
+                name: edge-mosquitto-credentials
+          volumeMounts:
+            - name: tflite-models
+              mountPath: /models
+      volumes:
+        - name: tflite-models
+          persistentVolumeClaim:
+            claimName: tflite-models-pvc

@@ -8,7 +8,6 @@ import {
   DispositivoUpdateRequest,
   EstadoDispositivo,
   EstadoRequest,
-  UmbralRequest,
 } from '../../shared/models/dispositivo.model';
 
 export interface DeviceFilters {
@@ -50,10 +49,6 @@ export class DeviceService {
   updateEstado(deviceId: string, estado: EstadoDispositivo): Observable<DispositivoResponse> {
     const payload: EstadoRequest = { estado };
     return this.http.patch<DispositivoResponse>(`${this.baseUrl}/${deviceId}/estado`, payload);
-  }
-
-  updateUmbrales(deviceId: string, payload: UmbralRequest): Observable<DispositivoResponse> {
-    return this.http.patch<DispositivoResponse>(`${this.baseUrl}/${deviceId}/umbrales`, payload);
   }
 
   delete(deviceId: string): Observable<void> {

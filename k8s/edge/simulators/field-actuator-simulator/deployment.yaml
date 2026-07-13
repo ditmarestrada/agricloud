@@ -1,4 +1,3 @@
-# Field Actuator Simulator — procesa comandos RIEGO_ON/OFF/STATUS y publica confirmaciones
 apiVersion: apps/v1
 kind: Deployment
 metadata:
@@ -14,9 +13,15 @@ spec:
       labels:
         app: field-actuator-simulator
     spec:
+      imagePullSecrets:
+        - name: ghcr-secret
       containers:
         - name: field-actuator-simulator
-          image: ghcr.io/tu-usuario-github/agricloud/field-actuator-simulator:latest
+          image: ghcr.io/ditmarestrada/agricloud/field-actuator-simulator:latest
+          ports:
+            - containerPort: 9092
           envFrom:
             - configMapRef:
                 name: field-actuator-simulator-config
+            - secretRef:
+                name: edge-mosquitto-credentials

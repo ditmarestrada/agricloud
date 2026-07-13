@@ -6,7 +6,6 @@ import {
   DispositivoResponse,
   DispositivoUpdateRequest,
   EstadoDispositivo,
-  UmbralRequest,
 } from '../../shared/models/dispositivo.model';
 import { DeviceFilters, DeviceService } from './device.service';
 
@@ -73,14 +72,6 @@ export const DeviceStore = signalStore(
 
     async updateEstado(deviceId: string, estado: EstadoDispositivo) {
       const dispositivo = await firstValueFrom(deviceService.updateEstado(deviceId, estado));
-      patchState(store, {
-        dispositivos: store.dispositivos().map((d) => (d.id === deviceId ? dispositivo : d)),
-      });
-      return dispositivo;
-    },
-
-    async updateUmbrales(deviceId: string, payload: UmbralRequest) {
-      const dispositivo = await firstValueFrom(deviceService.updateUmbrales(deviceId, payload));
       patchState(store, {
         dispositivos: store.dispositivos().map((d) => (d.id === deviceId ? dispositivo : d)),
       });

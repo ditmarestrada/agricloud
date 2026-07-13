@@ -1,4 +1,3 @@
-# Edge Ingestion — recepción MQTT, validación, TimescaleDB local, store-and-forward
 apiVersion: apps/v1
 kind: Deployment
 metadata:
@@ -14,11 +13,17 @@ spec:
       labels:
         app: edge-ingestion
     spec:
+      imagePullSecrets:
+        - name: ghcr-secret
       containers:
         - name: edge-ingestion
-          image: ghcr.io/tu-usuario-github/agricloud/edge-ingestion:latest
+          image: ghcr.io/ditmarestrada/agricloud/edge-ingestion:latest
           ports:
             - containerPort: 9081
           envFrom:
             - configMapRef:
                 name: edge-ingestion-config
+            - secretRef:
+                name: edge-db-credentials
+            - secretRef:
+                name: edge-mosquitto-credentials

@@ -26,11 +26,11 @@
       <p class="text-foreground font-medium">{{ subtipoLabels[dispositivo().subtipo] }}</p>
     </div>
 
-    @if (dispositivo().umbralMinimo != null || dispositivo().umbralMaximo != null) {
+    @if (threshold(); as t) {
       <div class="text-sm">
         <p class="text-muted-foreground">Umbrales</p>
         <p class="text-foreground font-medium">
-          {{ dispositivo().umbralMinimo ?? '—' }} / {{ dispositivo().umbralMaximo ?? '—' }}
+          {{ t.valorMinimo ?? '—' }} / {{ t.valorMaximo ?? '—' }}
         </p>
       </div>
     }

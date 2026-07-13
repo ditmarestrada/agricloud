@@ -1,9 +1,12 @@
 import { Component, effect, inject, input, output, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
+import { firstValueFrom } from 'rxjs';
 import { LucideX } from '@lucide/angular';
 import { SensorLineChart } from '../../shared/ui/sensor-line-chart';
 import { TelemetryService } from '../../core/telemetry/telemetry.service';
 import { HourlyDataPoint } from '../../shared/models/telemetry.model';
+import { AlertThresholdService } from '../devices/alert-threshold.service';
+import { AlertThresholdResponse } from '../../shared/models/alert-threshold.model';
 import { DispositivoResponse, ESTADO_LABELS, SUBTIPO_LABELS } from '../../shared/models/dispositivo.model';
 
 @Component({
@@ -13,6 +16,7 @@ import { DispositivoResponse, ESTADO_LABELS, SUBTIPO_LABELS } from '../../shared
 })
 export class DevicePanel {
   private readonly telemetryService = inject(TelemetryService);
+  private readonly alertThresholdService = inject(AlertThresholdService);
 
   readonly dispositivo = input.required<DispositivoResponse>();
   readonly close = output<void>();
@@ -23,12 +27,25 @@ export class DevicePanel {
   readonly chartData = signal<HourlyDataPoint[]>([]);
   readonly chartUnidad = signal('');
   readonly chartLoading = signal(false);
+  readonly threshold = signal<AlertThresholdResponse | null>(null);
 
   constructor() {
     effect(() => {
       const d = this.dispositivo();
       this.loadHistorico(d);
+      this.loadThreshold(d);
     });
+  }
+
+  private async loadThreshold(d: DispositivoResponse): Promise<void> {
+    this.threshold.set(null);
+    if (d.tipo !== 'SENSOR') return;
+    try {
+      const threshold = await firstValueFrom(this.alertThresholdService.getByDevice(d.id));
+      this.threshold.set(threshold);
+    } catch {
+      // sin umbral configurado todavía — no es un error
+    }
   }
 
   private async loadHistorico(d: DispositivoResponse): Promise<void> {

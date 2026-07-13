@@ -1,4 +1,3 @@
-# Edge Sync — sincronización selectiva con cloud, OTA de modelos
 apiVersion: apps/v1
 kind: Deployment
 metadata:
@@ -14,11 +13,26 @@ spec:
       labels:
         app: edge-sync
     spec:
+      imagePullSecrets:
+        - name: ghcr-secret
       containers:
         - name: edge-sync
-          image: ghcr.io/tu-usuario-github/agricloud/edge-sync:latest
+          image: ghcr.io/ditmarestrada/agricloud/edge-sync:latest
           ports:
             - containerPort: 9083
           envFrom:
             - configMapRef:
                 name: edge-sync-config
+            - secretRef:
+                name: edge-db-credentials
+            - secretRef:
+                name: edge-mosquitto-credentials
+            - secretRef:
+                name: edge-emqx-credentials
+          volumeMounts:
+            - name: tflite-models
+              mountPath: /models
+      volumes:
+        - name: tflite-models
+          persistentVolumeClaim:
+            claimName: tflite-models-pvc
