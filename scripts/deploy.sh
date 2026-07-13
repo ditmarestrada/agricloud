@@ -4,6 +4,12 @@
 # Ejemplo: ./scripts/deploy.sh auth-service cloud
 # Ejemplo: ./scripts/deploy.sh edge-ingestion edge
 
+#!/bin/bash
+# Cargar variables de entorno
+if [ -f .env ]; then
+  source .env
+fi
+
 GITHUB_USER="${GITHUB_USER:-tu-usuario-github}"
 SERVICE=$1
 ENTORNO=$2

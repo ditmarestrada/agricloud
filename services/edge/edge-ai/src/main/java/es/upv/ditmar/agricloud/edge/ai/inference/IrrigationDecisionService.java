@@ -46,6 +46,8 @@ public class IrrigationDecisionService {
                         .occurredAt(event.getOccurredAt())
                         .build();
                 EdgeAlert saved = edgeAlertRepository.save(alert);
+                
+                event.setAccionTomada(alert.getAccionTomada());
 
                 // 2. Persistir decisión de riego
                 persistirDecision(event, result, DecisionRiego.CRITICO);

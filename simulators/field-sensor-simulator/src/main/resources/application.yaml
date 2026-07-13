@@ -13,7 +13,12 @@ simulator:
   tenant-id: ${TENANT_ID:tenant-demo-01}
   finca-id: ${FINCA_ID:finca-01}
   parcela-id: ${PARCELA_ID:parcela-01}
-  device-id: ${DEVICE_ID:SENSOR-01}
+  node-id: ${NODE_ID:NODE-01}
+  device-ids:
+    HUMEDAD_SUELO: ${DEVICE_ID_HUMEDAD_SUELO:}
+    TEMPERATURA: ${DEVICE_ID_TEMPERATURA:}
+    HUMEDAD_AIRE: ${DEVICE_ID_HUMEDAD_AIRE:}
+    LLUVIA: ${DEVICE_ID_LLUVIA:}
   publish-interval-seconds: ${PUBLISH_INTERVAL_SECONDS:30}
   # Escenarios: NORMAL | DROUGHT | HEAVY_RAIN | FROST | HEAT_WAVE
   active-scenario: ${ACTIVE_SCENARIO:NORMAL}

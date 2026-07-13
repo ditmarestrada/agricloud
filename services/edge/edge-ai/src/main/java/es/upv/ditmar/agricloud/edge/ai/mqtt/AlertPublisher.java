@@ -34,7 +34,7 @@ public class AlertPublisher {
                     Map.entry("tipoSensor", event.getTipoSensor().name()),
                     Map.entry("valor", event.getValor()),
                     Map.entry("unidad", event.getUnidad()),
-                    Map.entry("decision", "CRITICO"),
+                    Map.entry("accionTomada", event.getAccionTomada()),
                     Map.entry("confianza", confianza),
                     Map.entry("occurredAt", event.getOccurredAt().toString())
             ));

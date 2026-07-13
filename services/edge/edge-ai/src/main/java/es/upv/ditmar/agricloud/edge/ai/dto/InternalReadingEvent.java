@@ -19,4 +19,5 @@ public class InternalReadingEvent {
     private Double valor;
     private String unidad;
     private Instant occurredAt;
+    private String accionTomada;
 }

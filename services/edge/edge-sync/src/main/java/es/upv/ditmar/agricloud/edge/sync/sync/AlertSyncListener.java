@@ -2,7 +2,7 @@ package es.upv.ditmar.agricloud.edge.sync.sync;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
 import es.upv.ditmar.agricloud.edge.sync.model.TipoSync;
-import es.upv.ditmar.agricloud.edge.sync.repository.EdgeAlertRepository;
+import es.upv.ditmar.agricloud.edge.sync.service.AlertSyncService;
 import es.upv.ditmar.agricloud.edge.sync.service.SyncLogService;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -19,7 +19,7 @@ import java.util.Map;
 public class AlertSyncListener {
 
     private final PublishToCloudService publishToCloudService;
-    private final EdgeAlertRepository edgeAlertRepository;
+    private final AlertSyncService alertSyncService;
     private final SyncLogService syncLogService;
     private final ObjectMapper objectMapper;
 
@@ -42,7 +42,7 @@ public class AlertSyncListener {
 
             // Marcar como sincronizada para evitar duplicado en SyncOrchestrator
             if (alertId != null) {
-                edgeAlertRepository.markAsSynced(List.of(alertId));
+                alertSyncService.markAsSynced(List.of(alertId));
             } else {
                 log.warn("Alerta sin id — no se puede marcar como sincronizada");
             }
