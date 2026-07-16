@@ -50,6 +50,12 @@ public class Dispositivo {
     @Column(columnDefinition = "geometry(Point, 4326)")
     private Point coordenadas;
 
+    @Column(name = "umbral_minimo")
+    private Double umbralMinimo;
+
+    @Column(name = "umbral_maximo")
+    private Double umbralMaximo;
+
     @Column
     private String descripcion;
 

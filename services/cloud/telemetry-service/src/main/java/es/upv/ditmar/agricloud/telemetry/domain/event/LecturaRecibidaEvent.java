@@ -1,12 +1,12 @@
 package es.upv.ditmar.agricloud.telemetry.domain.event;
 
-import es.upv.ditmar.agricloud.telemetry.domain.model.LecturaAlert;
+import es.upv.ditmar.agricloud.telemetry.domain.model.LecturaEdgeAlert;
 import lombok.Value;
 
 import java.time.Instant;
 
 @Value
 public class LecturaRecibidaEvent {
-    LecturaAlert lectura;
+    LecturaEdgeAlert lectura;
     Instant occurredAt;
 }

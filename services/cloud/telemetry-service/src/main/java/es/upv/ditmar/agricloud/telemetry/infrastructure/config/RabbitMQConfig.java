@@ -14,32 +14,9 @@ public class RabbitMQConfig {
     @Value("${rabbitmq.exchange}")
     private String exchangeName;
 
-    @Value("${rabbitmq.routing-key.alert}")
-    private String routingKeyAlert;
-
     @Bean
     public TopicExchange telemetryExchange() {
         return new TopicExchange(exchangeName, true, false);
-    }
-
-    @Bean
-    public Queue alertQueue() {
-        return QueueBuilder.durable("telemetry.alert.queue").build();
-    }
-
-    @Bean
-    public Queue hourlyQueue() {
-        return QueueBuilder.durable("telemetry.hourly.queue").build();
-    }
-
-    @Bean
-    public Queue dailyQueue() {
-        return QueueBuilder.durable("telemetry.daily.queue").build();
-    }
-
-    @Bean
-    public Binding alertBinding(Queue alertQueue, TopicExchange telemetryExchange) {
-        return BindingBuilder.bind(alertQueue).to(telemetryExchange).with(routingKeyAlert);
     }
     
     @Bean

@@ -26,11 +26,11 @@
       <p class="text-foreground font-medium">{{ subtipoLabels[dispositivo().subtipo] }}</p>
     </div>
 
-    @if (threshold(); as t) {
+    @if (dispositivo().umbralMinimo != null || dispositivo().umbralMaximo != null) {
       <div class="text-sm">
         <p class="text-muted-foreground">Umbrales</p>
         <p class="text-foreground font-medium">
-          {{ t.valorMinimo ?? '—' }} / {{ t.valorMaximo ?? '—' }}
+          {{ dispositivo().umbralMinimo ?? '—' }} / {{ dispositivo().umbralMaximo ?? '—' }}
         </p>
       </div>
     }
@@ -44,7 +44,7 @@
 
     @if (dispositivo().tipo === 'SENSOR') {
       <div>
-        <p class="text-muted-foreground text-sm mb-2">Últimos 7 días</p>
+        <p class="text-muted-foreground text-sm mb-2">Últimas 8 horas</p>
         @if (chartLoading()) {
           <div class="h-40 flex items-center justify-center text-xs text-muted-foreground">
             Cargando histórico…
@@ -67,6 +67,63 @@
         Los actuadores no generan histórico de lecturas
       </div>
     }
+
+    <div>
+      <p class="text-muted-foreground text-sm mb-2">Alertas de este dispositivo</p>
+      @if (alertasLoading()) {
+        <p class="text-xs text-muted-foreground">Cargando…</p>
+      } @else if (alertas().length === 0) {
+        <p class="text-xs text-muted-foreground">Sin alertas registradas</p>
+      } @else {
+        <ul class="flex flex-col gap-2">
+          @for (a of alertas(); track a.id) {
+            <li class="text-xs bg-muted rounded-lg px-3 py-2">
+              <div class="flex items-center justify-between gap-2 mb-1">
+                <p class="text-foreground font-medium">{{ a.valor }} {{ a.unidad }}</p>
+                @if (a.severidad) {
+                  <span
+                    class="inline-flex items-center rounded-full px-2 py-0.5 text-[10px] font-medium shrink-0"
+                    [class]="severidadClasses(a.severidad)"
+                  >
+                    {{ a.severidad }}
+                  </span>
+                }
+              </div>
+              @if (a.accionTomada) {
+                <p class="text-muted-foreground">{{ a.accionTomada }}</p>
+              }
+              <p class="text-muted-foreground">{{ a.occurredAt | date: 'dd/MM/yyyy HH:mm' }}</p>
+            </li>
+          }
+        </ul>
+
+        @if (alertasTotalPages() > 1) {
+          <div class="flex items-center justify-between mt-2">
+            <button
+              type="button"
+              (click)="irAPaginaAnterior()"
+              [disabled]="alertasPage() === 0"
+              class="flex items-center gap-1 text-xs text-muted-foreground hover:text-foreground disabled:opacity-30 disabled:cursor-not-allowed"
+            >
+              <svg lucideChevronLeft class="w-3.5 h-3.5"></svg>
+              Anterior
+            </button>
+            <span class="text-xs text-muted-foreground">
+              {{ alertasPage() + 1 }} / {{ alertasTotalPages() }}
+            </span>
+            <button
+              type="button"
+              (click)="irAPaginaSiguiente()"
+              [disabled]="alertasPage() + 1 >= alertasTotalPages()"
+              class="flex items-center gap-1 text-xs text-muted-foreground hover:text-foreground disabled:opacity-30 disabled:cursor-not-allowed"
+            >
+              Siguiente
+              <svg lucideChevronRight class="w-3.5 h-3.5"></svg>
+            </button>
+          </div>
+        }
+      }
+    </div>
 
     <a
       [routerLink]="['/devices', dispositivo().id]"

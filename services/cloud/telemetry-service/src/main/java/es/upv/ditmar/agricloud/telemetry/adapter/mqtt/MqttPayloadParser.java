@@ -3,7 +3,7 @@ package es.upv.ditmar.agricloud.telemetry.adapter.mqtt;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import es.upv.ditmar.agricloud.telemetry.application.command.Command;
-import es.upv.ditmar.agricloud.telemetry.application.command.ingest.IngestAlertCommand;
+import es.upv.ditmar.agricloud.telemetry.application.command.ingest.IngestAlertEdgeCommand;
 import es.upv.ditmar.agricloud.telemetry.application.command.ingest.IngestDailyCommand;
 import es.upv.ditmar.agricloud.telemetry.application.command.ingest.IngestHourlyCommand;
 import es.upv.ditmar.agricloud.telemetry.domain.model.TipoSensor;
@@ -41,8 +41,9 @@ public class MqttPayloadParser {
         }
     }
 
-    private IngestAlertCommand parseAlert(String tenantId, JsonNode json) {
-        return new IngestAlertCommand(
+    private IngestAlertEdgeCommand parseAlert(String tenantId, JsonNode json) {
+        return new IngestAlertEdgeCommand(
+                json.get("id").asText(),
                 tenantId,
                 json.get("fincaId").asText(),
                 json.get("parcelaId").asText(),
@@ -50,8 +51,14 @@ public class MqttPayloadParser {
                 TipoSensor.valueOf(json.get("tipoSensor").asText()),
                 json.get("valor").asDouble(),
                 json.get("unidad").asText(),
+                json.get("tipoAlerta").asText(),
+                json.get("severidad").asText(),
                 json.get("confianza").asDouble(),
-                json.has("accionTomada") ? json.get("accionTomada").asText() : null,
+                json.get("accionTomada").asText(),
+                json.has("duracionMinutos") && !json.get("duracionMinutos").isNull()
+                        ? json.get("duracionMinutos").asInt()
+                        : null,
+                json.get("decision").asText(),
                 Instant.parse(json.get("occurredAt").asText())
         );
     }

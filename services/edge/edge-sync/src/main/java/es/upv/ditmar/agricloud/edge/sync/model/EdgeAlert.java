@@ -38,9 +38,21 @@ public class EdgeAlert {
     @Column(nullable = false)
     private Double confianza;
 
+    @Column(name = "tipo_alerta", nullable = false)
+    private String tipoAlerta;
+
+    @Column(name = "severidad", nullable = false)
+    private String severidad;
+
+    @Column(name = "decision")
+    private String decision;
+    
     @Column(name = "accion_tomada")
     private String accionTomada;
 
+    @Column(name = "duracion_minutos")
+    private Integer duracionMinutos;
+    
     @Column(name = "occurred_at", nullable = false)
     private Instant occurredAt;
 

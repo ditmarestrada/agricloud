@@ -45,7 +45,7 @@ mqtt:
 rabbitmq:
   exchange: telemetry.exchange
   routing-key:
-    alert: telemetry.alert
+    alert: telemetry.edge-alert
 
 tenant:
   header: X-Tenant-ID

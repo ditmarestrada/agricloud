@@ -17,6 +17,6 @@ public class AlertWebSocketPublisher {
         String destination = "/topic/alerts/" + tenantId;
         messagingTemplate.convertAndSend(destination, notification);
         log.info("WebSocket publicado → {} tipo={} severidad={}",
-                destination, notification.getTipo(), notification.getSeveridad());
+                destination, notification.getTipoAlerta().name(), notification.getSeveridad());
     }
 }

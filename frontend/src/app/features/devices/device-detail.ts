@@ -1,9 +1,7 @@
-import { Component, OnInit, computed, inject, signal } from '@angular/core';
+import { Component, OnInit, computed, effect, inject, signal } from '@angular/core';
 import { DecimalPipe } from '@angular/common';
-import { HttpErrorResponse } from '@angular/common/http';
 import { ReactiveFormsModule, FormBuilder } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
-import { firstValueFrom } from 'rxjs';
 import { LucideTrash2 } from '@lucide/angular';
 import { ConfirmService } from '../../core/layout/confirm.service';
 import { ToastService } from '../../core/layout/toast.service';
@@ -14,11 +12,9 @@ import {
   SUBTIPO_LABELS,
   TRANSICIONES_VALIDAS,
 } from '../../shared/models/dispositivo.model';
-import { AlertThresholdResponse, TipoSensor } from '../../shared/models/alert-threshold.model';
 import { DeviceStore } from './device.store';
-import { AlertThresholdService } from './alert-threshold.service';
 
-/** No se puede eliminar un dispositivo en estos estados (EstadoDispositivo.delete() del backend) */
+/** No se puede eliminar un dispositivo en estos estados (DeviceService.delete() del backend) */
 const ESTADOS_NO_ELIMINABLES: EstadoDispositivo[] = ['ACTIVO', 'CONFIGURADO'];
 
 @Component({
@@ -32,16 +28,12 @@ export class DeviceDetail implements OnInit {
   private readonly fb = inject(FormBuilder);
   private readonly confirmService = inject(ConfirmService);
   private readonly toastService = inject(ToastService);
-  private readonly alertThresholdService = inject(AlertThresholdService);
   readonly deviceStore = inject(DeviceStore);
 
   readonly deviceId = signal<string>('');
   readonly deleting = signal(false);
   readonly savingUmbrales = signal(false);
   readonly changingEstado = signal(false);
-
-  readonly threshold = signal<AlertThresholdResponse | null>(null);
-  readonly loadingThreshold = signal(false);
 
   readonly estados: EstadoDispositivo[] = ['REGISTRADO', 'CONFIGURADO', 'ACTIVO', 'INACTIVO', 'FALLO'];
   readonly estadoLabels = ESTADO_LABELS;
@@ -68,34 +60,25 @@ export class DeviceDetail implements OnInit {
     umbralMaximo: [null as number | null],
   });
 
+  constructor() {
+    // El umbral ya viene incluido en DispositivoResponse — se precarga el
+    // form en cuanto el dispositivo esté disponible en el store, sin llamada aparte.
+    effect(() => {
+      const d = this.dispositivo();
+      if (!d) return;
+      this.umbralForm.patchValue({
+        umbralMinimo: d.umbralMinimo ?? null,
+        umbralMaximo: d.umbralMaximo ?? null,
+      });
+    });
+  }
+
   async ngOnInit(): Promise<void> {
     const id = this.route.snapshot.paramMap.get('deviceId')!;
     this.deviceId.set(id);
 
     if (this.deviceStore.dispositivos().length === 0) {
       await this.deviceStore.loadAll();
-    }
-
-    const d = this.dispositivo();
-    if (d?.tipo === 'SENSOR') {
-      await this.cargarUmbral(id);
-    }
-  }
-
-  private async cargarUmbral(deviceId: string): Promise<void> {
-    this.loadingThreshold.set(true);
-    try {
-      const threshold = await firstValueFrom(this.alertThresholdService.getByDevice(deviceId));
-      this.threshold.set(threshold);
-      this.umbralForm.patchValue({
-        umbralMinimo: threshold.valorMinimo ?? null,
-        umbralMaximo: threshold.valorMaximo ?? null,
-      });
-    } catch {
-      // 404 = todavía no tiene umbral configurado, es un estado normal, no un error
-      this.threshold.set(null);
-    } finally {
-      this.loadingThreshold.set(false);
     }
   }
 
@@ -112,29 +95,17 @@ export class DeviceDetail implements OnInit {
   }
 
   async guardarUmbrales(): Promise<void> {
-    const d = this.dispositivo();
-    if (!d) return;
-
     this.savingUmbrales.set(true);
     const { umbralMinimo, umbralMaximo } = this.umbralForm.getRawValue();
 
     try {
-      const threshold = await firstValueFrom(
-        this.alertThresholdService.createOrUpdate({
-          deviceId: d.id,
-          tipoSensor: d.subtipo as TipoSensor,
-          valorMinimo: umbralMinimo ?? undefined,
-          valorMaximo: umbralMaximo ?? undefined,
-        }),
-      );
-      this.threshold.set(threshold);
+      await this.deviceStore.updateUmbrales(this.deviceId(), {
+        umbralMinimo: umbralMinimo ?? undefined,
+        umbralMaximo: umbralMaximo ?? undefined,
+      });
       this.toastService.success('Umbral guardado');
     } catch (err) {
-      if (err instanceof HttpErrorResponse && err.status === 503) {
-        this.toastService.error('El servicio no responde ahora mismo — inténtalo de nuevo en un momento.');
-      } else {
-        this.toastService.error(extractErrorMessage(err, 'No se pudo guardar el umbral'));
-      }
+      this.toastService.error(extractErrorMessage(err, 'No se pudo guardar el umbral'));
     } finally {
       this.savingUmbrales.set(false);
     }

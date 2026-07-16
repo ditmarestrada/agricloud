@@ -7,7 +7,8 @@ import lombok.Value;
 import java.time.Instant;
 
 @Value
-public class IngestAlertCommand implements Command<Void> {
+public class IngestAlertEdgeCommand implements Command<Void> {
+    String id;
     String tenantId;
     String fincaId;
     String parcelaId;
@@ -15,7 +16,11 @@ public class IngestAlertCommand implements Command<Void> {
     TipoSensor tipoSensor;
     Double valor;
     String unidad;
+    String tipoAlerta;
+    String severidad;
     Double confianza;
     String accionTomada;
+    Integer duracionMinutos;
+    String decision;
     Instant occurredAt;
 }

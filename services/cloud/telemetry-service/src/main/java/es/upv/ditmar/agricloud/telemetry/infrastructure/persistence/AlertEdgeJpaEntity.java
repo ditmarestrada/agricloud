@@ -10,12 +10,12 @@ import lombok.NoArgsConstructor;
 import java.time.Instant;
 
 @Entity
-@Table(name = "lecturas_alerta")
+@Table(name = "lecturas_edge_alert")
 @Data
 @Builder
 @NoArgsConstructor
 @AllArgsConstructor
-public class AlertJpaEntity {
+public class AlertEdgeJpaEntity {
 
     @Id
     @Column(name = "id", updatable = false, nullable = false)
@@ -37,17 +37,29 @@ public class AlertJpaEntity {
     @Column(name = "tipo_sensor", nullable = false)
     private TipoSensor tipoSensor;
 
-    @Column(nullable = false)
+    @Column(name = "valor", nullable = false)
     private Double valor;
 
-    @Column(nullable = false)
+    @Column(name = "unidad", nullable = false)
     private String unidad;
 
-    @Column(nullable = false)
+    @Column(name = "tipo_alerta", nullable = false)
+    private String tipoAlerta;
+
+    @Column(name = "severidad", nullable = false)
+    private String severidad;
+
+    @Column(name = "confianza", nullable = false)
     private Double confianza;
 
     @Column(name = "accion_tomada")
     private String accionTomada;
+
+    @Column(name = "duracion_minutos")
+    private Integer duracionMinutos;
+
+    @Column(name = "decision")
+    private String decision;
 
     @Column(name = "occurred_at", nullable = false)
     private Instant occurredAt;

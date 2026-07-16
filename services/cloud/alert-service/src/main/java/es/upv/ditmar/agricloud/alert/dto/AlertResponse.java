@@ -3,6 +3,7 @@ package es.upv.ditmar.agricloud.alert.dto;
 import es.upv.ditmar.agricloud.alert.model.AlertType;
 import es.upv.ditmar.agricloud.alert.model.EstadoAlerta;
 import es.upv.ditmar.agricloud.alert.model.Severidad;
+import es.upv.ditmar.agricloud.alert.model.TipoSensor;
 import lombok.Builder;
 import lombok.Data;
 
@@ -15,12 +16,17 @@ public class AlertResponse {
     private String fincaId;
     private String parcelaId;
     private String deviceId;
-    private AlertType tipo;
+    private TipoSensor tipoSensor;
+    private AlertType tipoAlerta;
     private Severidad severidad;
     private String mensaje;
     private Double valorMedido;
-    private Double umbralSuperado;
+    private String unidad;
+    private Double confianza;
+    private String accionTomada;
+    private Integer duracionMinutos;
+    private String decision;
     private EstadoAlerta estado;
-    private Instant createdAt;
+    private Instant occurredAt;
     private Instant resolvedAt;
 }

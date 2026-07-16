@@ -1,5 +1,6 @@
 package es.upv.ditmar.agricloud.edge.ai.dto;
 
+import es.upv.ditmar.agricloud.edge.ai.model.AccionTomada;
 import es.upv.ditmar.agricloud.edge.ai.model.SyncEstado;
 import es.upv.ditmar.agricloud.edge.ai.model.TipoSensor;
 import lombok.Builder;
@@ -18,7 +19,7 @@ public class EdgeAlertResponse {
     private TipoSensor tipoSensor;
     private Double valor;
     private Double confianza;
-    private String accionTomada;
+    private AccionTomada accionTomada;
     private Instant occurredAt;
     private SyncEstado syncEstado;
 }

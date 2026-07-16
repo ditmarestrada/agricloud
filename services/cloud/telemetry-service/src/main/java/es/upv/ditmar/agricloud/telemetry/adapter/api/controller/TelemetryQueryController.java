@@ -4,12 +4,12 @@ import es.upv.ditmar.agricloud.telemetry.adapter.api.config.TenantContext;
 import es.upv.ditmar.agricloud.telemetry.adapter.api.dto.request.AlertHistoryRequest;
 import es.upv.ditmar.agricloud.telemetry.adapter.api.dto.request.DailySummaryRequest;
 import es.upv.ditmar.agricloud.telemetry.adapter.api.dto.request.HourlyAggregateRequest;
-import es.upv.ditmar.agricloud.telemetry.application.dto.AlertDto;
+import es.upv.ditmar.agricloud.telemetry.application.dto.AlertEdgeDto;
 import es.upv.ditmar.agricloud.telemetry.application.dto.DailySummaryDto;
 import es.upv.ditmar.agricloud.telemetry.application.dto.HourlyAggregateHistoryDto;
 import es.upv.ditmar.agricloud.telemetry.application.dto.ParcelaSummaryDto;
 import es.upv.ditmar.agricloud.telemetry.application.query.QueryBus;
-import es.upv.ditmar.agricloud.telemetry.application.query.alert.GetAlertHistoryQuery;
+import es.upv.ditmar.agricloud.telemetry.application.query.alert.GetEdgeAlertHistoryQuery;
 import es.upv.ditmar.agricloud.telemetry.application.query.alert.GetLatestAlertByDeviceQuery;
 import es.upv.ditmar.agricloud.telemetry.application.query.daily.GetDailySummaryQuery;
 import es.upv.ditmar.agricloud.telemetry.application.query.daily.GetLatestDailySummaryQuery;
@@ -31,15 +31,15 @@ public class TelemetryQueryController {
     private final QueryBus queryBus;
 
     // ---------------------------------------------------------------
-    // ALERTAS
+    // EDGE ALERTS
     // ---------------------------------------------------------------
 
-    @GetMapping("/alerts")
-    public ResponseEntity<Page<AlertDto>> getAlertHistory(
+    @GetMapping("/edge-alerts")
+    public ResponseEntity<Page<AlertEdgeDto>> getAlertHistory(
             @Valid AlertHistoryRequest request) {
 
         String tenantId = TenantContext.getTenantId();
-        Page<AlertDto> result = queryBus.dispatch(new GetAlertHistoryQuery(
+        Page<AlertEdgeDto> result = queryBus.dispatch(new GetEdgeAlertHistoryQuery(
                 tenantId,
                 request.getParcelaId(),
                 request.getDeviceId(),
@@ -52,12 +52,12 @@ public class TelemetryQueryController {
         return ResponseEntity.ok(result);
     }
 
-    @GetMapping("/alerts/device/{deviceId}/latest")
-    public ResponseEntity<AlertDto> getLatestAlertByDevice(
+    @GetMapping("/edge-alerts/device/{deviceId}/latest")
+    public ResponseEntity<AlertEdgeDto> getLatestAlertByDevice(
             @PathVariable String deviceId) {
 
         String tenantId = TenantContext.getTenantId();
-        Optional<AlertDto> result = queryBus.dispatch(
+        Optional<AlertEdgeDto> result = queryBus.dispatch(
                 new GetLatestAlertByDeviceQuery(tenantId, deviceId));
 
         return result

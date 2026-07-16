@@ -77,37 +77,33 @@
   @if (d.tipo === 'SENSOR') {
     <div class="bg-card border border-border rounded-xl p-6">
       <h2 class="font-medium text-foreground mb-3">Umbral de alerta</h2>
-      @if (loadingThreshold()) {
-        <p class="text-sm text-muted-foreground">Cargando…</p>
-      } @else {
-        <form [formGroup]="umbralForm" (ngSubmit)="guardarUmbrales()" class="flex items-end gap-4">
-          <div>
-            <label class="block text-xs text-muted-foreground mb-1">Mínimo</label>
-            <input
-              type="number"
-              step="any"
-              formControlName="umbralMinimo"
-              class="w-32 rounded-lg border border-input px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-ring"
-            />
-          </div>
-          <div>
-            <label class="block text-xs text-muted-foreground mb-1">Máximo</label>
-            <input
-              type="number"
-              step="any"
-              formControlName="umbralMaximo"
-              class="w-32 rounded-lg border border-input px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-ring"
-            />
-          </div>
-          <button
-            type="submit"
-            [disabled]="savingUmbrales()"
-            class="bg-primary text-primary-foreground rounded-lg px-4 py-2 text-sm font-medium hover:opacity-90 transition-opacity disabled:opacity-50"
-          >
-            {{ savingUmbrales() ? 'Guardando…' : 'Guardar' }}
-          </button>
-        </form>
-      }
+      <form [formGroup]="umbralForm" (ngSubmit)="guardarUmbrales()" class="flex items-end gap-4">
+        <div>
+          <label class="block text-xs text-muted-foreground mb-1">Mínimo</label>
+          <input
+            type="number"
+            step="any"
+            formControlName="umbralMinimo"
+            class="w-32 rounded-lg border border-input px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-ring"
+          />
+        </div>
+        <div>
+          <label class="block text-xs text-muted-foreground mb-1">Máximo</label>
+          <input
+            type="number"
+            step="any"
+            formControlName="umbralMaximo"
+            class="w-32 rounded-lg border border-input px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-ring"
+          />
+        </div>
+        <button
+          type="submit"
+          [disabled]="savingUmbrales()"
+          class="bg-primary text-primary-foreground rounded-lg px-4 py-2 text-sm font-medium hover:opacity-90 transition-opacity disabled:opacity-50"
+        >
+          {{ savingUmbrales() ? 'Guardando…' : 'Guardar' }}
+        </button>
+      </form>
     </div>
   }
 } @else {

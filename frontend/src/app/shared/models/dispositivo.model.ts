@@ -20,6 +20,8 @@ export interface DispositivoResponse {
   subtipo: SubtipoDispositivo;
   estado: EstadoDispositivo;
   coordenadas?: GeoJsonPoint;
+  umbralMinimo?: number;
+  umbralMaximo?: number;
   descripcion?: string;
   createdAt: string;
   updatedAt: string;
@@ -33,16 +35,25 @@ export interface DispositivoRequest {
   subtipo: SubtipoDispositivo;
   descripcion?: string;
   coordenadas?: GeoJsonPoint;
+  umbralMinimo?: number;
+  umbralMaximo?: number;
 }
 
 export interface DispositivoUpdateRequest {
   nombre: string;
   descripcion?: string;
   coordenadas?: GeoJsonPoint;
+  umbralMinimo?: number;
+  umbralMaximo?: number;
 }
 
 export interface EstadoRequest {
   estado: EstadoDispositivo;
+}
+
+export interface UmbralRequest {
+  umbralMinimo?: number;
+  umbralMaximo?: number;
 }
 
 /** Etiquetas legibles para mostrar en UI (agricultor no técnico) */

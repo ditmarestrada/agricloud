@@ -33,9 +33,9 @@ spring:
 rabbitmq:
   exchange: telemetry.exchange
   queues:
-    alert: alert.queue
+    alert: alert.telemetry.edge-alert.queue
   routing-keys:
-    alert: telemetry.alert
+    alert: telemetry.edge-alert
 
 tenant:
   header: X-Tenant-ID
@@ -55,6 +55,6 @@ management:
 
 logging:
   level:
-    es.upv.ditmar: DEBUG
+    es.upv.ditmar: DEBUG    
     org.springframework.amqp: INFO
     org.springframework.websocket: INFO

@@ -1,6 +1,7 @@
 package es.upv.ditmar.agricloud.edge.ai.scheduler;
 
 import es.upv.ditmar.agricloud.edge.ai.model.DailySummary;
+import es.upv.ditmar.agricloud.edge.ai.model.DecisionRiego;
 import es.upv.ditmar.agricloud.edge.ai.repository.DailySummaryRepository;
 import es.upv.ditmar.agricloud.edge.ai.repository.EdgeAlertRepository;
 import es.upv.ditmar.agricloud.edge.ai.repository.HourlyAggregateRepository;
@@ -69,10 +70,10 @@ public class DailySummaryScheduler {
                     .getOrDefault(resumen.getParcelaId(), 0L);
             long normales = riegosPorParcela
                     .getOrDefault(resumen.getParcelaId(), Map.of())
-                    .getOrDefault("REGAR", 0L);
+                    .getOrDefault(DecisionRiego.REGAR.name(), 0L);
             long urgentes = riegosPorParcela
                     .getOrDefault(resumen.getParcelaId(), Map.of())
-                    .getOrDefault("CRITICO", 0L);
+                    .getOrDefault(DecisionRiego.CRITICO.name(), 0L);
 
             DailySummary summary = DailySummary.builder()
                     .tenantId(resumen.getTenantId())

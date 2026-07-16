@@ -1,11 +1,8 @@
 import { Component, OnInit, computed, inject, signal } from '@angular/core';
-import { HttpErrorResponse } from '@angular/common/http';
 import { ReactiveFormsModule, FormsModule, FormBuilder, Validators } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
-import { firstValueFrom } from 'rxjs';
 import { MapPointEditor } from '../../shared/ui/map-point-editor';
 import { GeoJsonPoint } from '../../shared/models/geo.model';
-import { TipoSensor } from '../../shared/models/alert-threshold.model';
 import {
   SubtipoDispositivo,
   SUBTIPO_LABELS,
@@ -13,7 +10,6 @@ import {
 } from '../../shared/models/dispositivo.model';
 import { ParcelStore } from '../parcels/parcel.store';
 import { DeviceStore } from './device.store';
-import { AlertThresholdService } from './alert-threshold.service';
 import { ToastService } from '../../core/layout/toast.service';
 import { extractErrorMessage } from '../../core/api/http-error.util';
 
@@ -32,7 +28,6 @@ export class DeviceForm implements OnInit {
   private readonly fb = inject(FormBuilder);
   private readonly router = inject(Router);
   private readonly route = inject(ActivatedRoute);
-  private readonly alertThresholdService = inject(AlertThresholdService);
   private readonly toastService = inject(ToastService);
   readonly parcelStore = inject(ParcelStore);
   readonly deviceStore = inject(DeviceStore);
@@ -51,12 +46,12 @@ export class DeviceForm implements OnInit {
   readonly subtipoLabels = SUBTIPO_LABELS;
   readonly tipos: TipoDispositivo[] = ['SENSOR', 'ACTUADOR'];
 
-  // tipo/subtipo solo se usan en modo creación (no editables después, según DispositivoUpdateRequest)
+  // tipo/subtipo solo se usan en modo creación (no editables después)
   readonly tipoCreacion = signal<TipoDispositivo>('SENSOR');
   readonly subtipoCreacion = signal<SubtipoDispositivo>('HUMEDAD_SUELO');
   readonly subtiposDisponibles = computed(() => SUBTIPOS_POR_TIPO[this.tipoCreacion()]);
 
-  // umbral — solo aplica en modo creación de un SENSOR (alert-service, ya no device-service)
+  // umbral — solo aplica en modo creación de un SENSOR (device-service)
   readonly umbralMinimo = signal<number | null>(null);
   readonly umbralMaximo = signal<number | null>(null);
 
@@ -69,7 +64,7 @@ export class DeviceForm implements OnInit {
     const deviceId = this.route.snapshot.paramMap.get('deviceId');
 
     if (deviceId) {
-      // ---- Modo edición: solo nombre/descripcion/coordenadas (tipo/subtipo/umbral fuera) ----
+      // ---- Modo edición: nombre/descripcion/coordenadas (umbral se edita aparte, en device-detail) ----
       this.deviceId.set(deviceId);
       if (this.deviceStore.dispositivos().length === 0) {
         await this.deviceStore.loadAll();
@@ -119,7 +114,7 @@ export class DeviceForm implements OnInit {
     const value = this.form.getRawValue();
     const id = this.deviceId();
 
-    // ---- Modo edición: una sola llamada, sin orquestación ----
+    // ---- Modo edición: una sola llamada ----
     if (id) {
       try {
         await this.deviceStore.update(id, {
@@ -137,7 +132,7 @@ export class DeviceForm implements OnInit {
       return;
     }
 
-    // ---- Modo creación: 1) dispositivo → 2) umbral (si SENSOR y con valores) → 3) estado CONFIGURADO ----
+    // ---- Modo creación: 1) dispositivo (REGISTRADO) → 2) umbral si SENSOR (auto-activa a CONFIGURADO) ----
     let dispositivoId: string;
     try {
       const dispositivo = await this.deviceStore.create({
@@ -157,51 +152,35 @@ export class DeviceForm implements OnInit {
       return;
     }
 
-    // A partir de aquí el dispositivo YA EXISTE — si algo falla, no se reintenta
-    // desde cero, se navega a su detalle para que el usuario retome desde ahí.
+    // A partir de aquí el dispositivo YA EXISTE — si el paso 2 falla, no se
+    // reintenta desde cero, se navega a su detalle para retomar desde ahí.
     const hayUmbral = this.umbralMinimo() != null || this.umbralMaximo() != null;
 
     if (this.tipoCreacion() === 'SENSOR' && hayUmbral) {
       try {
-        await firstValueFrom(
-          this.alertThresholdService.createOrUpdate({
-            deviceId: dispositivoId,
-            tipoSensor: this.subtipoCreacion() as TipoSensor,
-            valorMinimo: this.umbralMinimo() ?? undefined,
-            valorMaximo: this.umbralMaximo() ?? undefined,
-          }),
-        );
+        // PATCH /umbrales auto-transiciona REGISTRADO → CONFIGURADO en el backend
+        await this.deviceStore.updateUmbrales(dispositivoId, {
+          umbralMinimo: this.umbralMinimo() ?? undefined,
+          umbralMaximo: this.umbralMaximo() ?? undefined,
+        });
+        this.toastService.success('Dispositivo creado y configurado');
       } catch (err) {
-        if (err instanceof HttpErrorResponse && err.status === 503) {
-          this.toastService.error(
-            'El dispositivo se creó, pero el servicio de umbrales no responde ahora mismo. Configúralo de nuevo en unos minutos desde su detalle.',
-          );
-        } else {
-          this.toastService.error(extractErrorMessage(err, 'El dispositivo se creó, pero no se pudo guardar el umbral.'));
-        }
-        this.saving.set(false);
-        this.router.navigate(['/devices', dispositivoId]);
-        return;
+        this.toastService.error(
+          extractErrorMessage(err, 'El dispositivo se creó, pero no se pudo guardar el umbral.'),
+        );
       }
-    }
-
-    // Paso 3: pasar a CONFIGURADO — solo si es ACTUADOR (nunca necesita umbral) o
-    // si es SENSOR y de verdad se configuró un umbral (si no, se queda en REGISTRADO
-    // a propósito, coherente con lo que documenta el propio enum de estados).
-    const debeConfigurarse = this.tipoCreacion() === 'ACTUADOR' || hayUmbral;
-    if (debeConfigurarse) {
+    } else if (this.tipoCreacion() === 'ACTUADOR') {
+      // los actuadores no tienen umbral — pasan a CONFIGURADO directo
       try {
         await this.deviceStore.updateEstado(dispositivoId, 'CONFIGURADO');
         this.toastService.success('Dispositivo creado y configurado');
       } catch (err) {
         this.toastService.error(
-          extractErrorMessage(
-            err,
-            'El dispositivo se creó, pero no se pudo activar. Actívalo desde su detalle.',
-          ),
+          extractErrorMessage(err, 'El dispositivo se creó, pero no se pudo activar. Actívalo desde su detalle.'),
         );
       }
     } else {
+      // SENSOR sin umbral — se queda en REGISTRADO a propósito
       this.toastService.success('Dispositivo creado — configúralo desde su detalle para activarlo');
     }
 

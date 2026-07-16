@@ -34,37 +34,53 @@ public class Alert {
     private String deviceId;
 
     @Enumerated(EnumType.STRING)
-    @Column(nullable = false)
-    private AlertType tipo;
-
-    @Enumerated(EnumType.STRING)
-    @Column(nullable = false)
-    private Severidad severidad;
-
-    @Column(nullable = false)
-    private String mensaje;
+    @Column(name = "tipo_sensor", nullable = false)
+    private TipoSensor tipoSensor;
 
     @Column(name = "valor_medido", nullable = false)
     private Double valorMedido;
 
-    @Column(name = "umbral_superado", nullable = false)
-    private Double umbralSuperado;
+    @Column(name = "unidad", nullable = false)
+    private String unidad;
 
     @Enumerated(EnumType.STRING)
-    @Column(nullable = false)
+    @Column(name = "tipo_alerta", nullable = false)
+    private AlertType tipoAlerta;
+
+    @Enumerated(EnumType.STRING)
+    @Column(name = "severidad", nullable = false)
+    private Severidad severidad;
+
+    @Column(name = "confianza", nullable = false)
+    private Double confianza;
+
+    @Column(name = "accion_tomada")
+    private String accionTomada;
+
+    @Column(name = "duracion_minutos")
+    private Integer duracionMinutos;
+
+    @Column(name = "decision")
+    private String decision;
+
+    @Column(name = "mensaje")
+    private String mensaje;
+
+    @Enumerated(EnumType.STRING)
+    @Column(name = "estado", nullable = false)
     private EstadoAlerta estado;
 
     @Column(name = "created_at", nullable = false)
     private Instant createdAt;
+
+    @Column(name = "occurred_at")
+    private Instant occurredAt;
 
     @Column(name = "resolved_at")
     private Instant resolvedAt;
 
     @PrePersist
     public void prePersist() {
-        if (this.id == null) {
-            this.id = UlidCreator.getUlid().toString();
-        }
         this.createdAt = Instant.now();
         this.estado = EstadoAlerta.ACTIVA;
     }

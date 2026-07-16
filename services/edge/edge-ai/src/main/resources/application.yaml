@@ -5,9 +5,9 @@ spring:
   application:
     name: edge-ai
   datasource:
-    url: jdbc:postgresql://${DB_HOST:localhost}:${DB_PORT:5433}/${DB_NAME:agricloud_edge}
-    username: ${DB_USER:tsedgeuser}
-    password: ${DB_PASSWORD:changeme}
+    url: jdbc:postgresql://${DB_HOST:localhost}:${DB_PORT:5434}/${DB_NAME:agricloud_edge}
+    username: ${DB_USER:agri_ts_edge_user}
+    password: ${DB_PASSWORD:TimescaleEdge2024!}
     driver-class-name: org.postgresql.Driver
   jpa:
     hibernate:

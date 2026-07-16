@@ -1,6 +1,6 @@
 package es.upv.ditmar.agricloud.telemetry.infrastructure.persistence;
 
-import es.upv.ditmar.agricloud.telemetry.application.dto.AlertDto;
+import es.upv.ditmar.agricloud.telemetry.application.dto.AlertEdgeDto;
 import es.upv.ditmar.agricloud.telemetry.application.port.AlertQueryRepository;
 import es.upv.ditmar.agricloud.telemetry.domain.model.TipoSensor;
 import lombok.RequiredArgsConstructor;
@@ -17,20 +17,20 @@ import java.util.Optional;
 @RequiredArgsConstructor
 public class TimescaleAlertQueryRepository implements AlertQueryRepository {
 
-    private final AlertJpaRepository alertJpaRepository;
+    private final AlertEdgeJpaRepository alertEdgeJpaRepository;
 
     @Override
-    public Page<AlertDto> findByFilters(String tenantId, String parcelaId,
-                                        String deviceId, TipoSensor tipoSensor,
-                                        Instant desde, Instant hasta,
-                                        Pageable pageable) {
-        return alertJpaRepository.findByFilters(
+    public Page<AlertEdgeDto> findByFilters(String tenantId, String parcelaId,
+                                            String deviceId, TipoSensor tipoSensor,
+                                            Instant desde, Instant hasta,
+                                            Pageable pageable) {
+        return alertEdgeJpaRepository.findByFilters(
                 tenantId, parcelaId, deviceId, tipoSensor, desde, hasta, pageable);
     }
 
     @Override
-    public Optional<AlertDto> findLatestByDevice(String tenantId, String deviceId) {
-        List<AlertDto> results = alertJpaRepository.findLatestByDevice(
+    public Optional<AlertEdgeDto> findLatestByDevice(String tenantId, String deviceId) {
+        List<AlertEdgeDto> results = alertEdgeJpaRepository.findLatestByDevice(
                 tenantId, deviceId, PageRequest.of(0, 1));
         return results.isEmpty() ? Optional.empty() : Optional.of(results.get(0));
     }

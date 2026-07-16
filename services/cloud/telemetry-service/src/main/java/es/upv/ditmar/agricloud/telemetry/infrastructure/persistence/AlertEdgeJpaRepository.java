@@ -1,6 +1,6 @@
 package es.upv.ditmar.agricloud.telemetry.infrastructure.persistence;
 
-import es.upv.ditmar.agricloud.telemetry.application.dto.AlertDto;
+import es.upv.ditmar.agricloud.telemetry.application.dto.AlertEdgeDto;
 import es.upv.ditmar.agricloud.telemetry.domain.model.TipoSensor;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
@@ -11,25 +11,26 @@ import org.springframework.data.repository.query.Param;
 import java.time.Instant;
 import java.util.List;
 
-public interface AlertJpaRepository extends JpaRepository<AlertJpaEntity, String> {
+public interface AlertEdgeJpaRepository extends JpaRepository<AlertEdgeJpaEntity, String> {
     // Para escritura — save() ya viene de JpaRepository ✅
 
     // Para queries de lectura — devuelve DTO directamente
     @Query("""
-            SELECT new es.upv.ditmar.agricloud.telemetry.application.dto.AlertDto(
-                a.id, a.tenantId, a.fincaId, a.parcelaId, a.deviceId,
-                a.tipoSensor, a.valor, a.unidad, a.confianza,
-                a.accionTomada, a.occurredAt, a.receivedAt)
-            FROM AlertJpaEntity a
+            SELECT new es.upv.ditmar.agricloud.telemetry.application.dto.AlertEdgeDto(
+                    a.id, a.tenantId, a.fincaId, a.parcelaId, a.deviceId,
+                    a.tipoSensor, a.valor, a.unidad, a.tipoAlerta, a.severidad,
+                    a.confianza, a.accionTomada, a.duracionMinutos, a.decision,
+                    a.occurredAt)
+            FROM AlertEdgeJpaEntity a
             WHERE a.tenantId = :tenantId
             AND (:parcelaId IS NULL OR a.parcelaId = :parcelaId)
             AND (:deviceId IS NULL OR a.deviceId = :deviceId)
             AND (:tipoSensor IS NULL OR a.tipoSensor = :tipoSensor)
-            AND (:desde IS NULL OR a.occurredAt >= :desde)
-            AND (:hasta IS NULL OR a.occurredAt <= :hasta)
+            AND a.occurredAt >= COALESCE(:desde, a.occurredAt)
+            AND a.occurredAt <= COALESCE(:hasta, a.occurredAt)
             ORDER BY a.occurredAt DESC
             """)
-    Page<AlertDto> findByFilters(
+    Page<AlertEdgeDto> findByFilters(
             @Param("tenantId") String tenantId,
             @Param("parcelaId") String parcelaId,
             @Param("deviceId") String deviceId,
@@ -39,16 +40,17 @@ public interface AlertJpaRepository extends JpaRepository<AlertJpaEntity, String
             Pageable pageable);
 
     @Query("""
-            SELECT new es.upv.ditmar.agricloud.telemetry.application.dto.AlertDto(
-                a.id, a.tenantId, a.fincaId, a.parcelaId, a.deviceId,
-                a.tipoSensor, a.valor, a.unidad, a.confianza,
-                a.accionTomada, a.occurredAt, a.receivedAt)
-            FROM AlertJpaEntity a
+            SELECT new es.upv.ditmar.agricloud.telemetry.application.dto.AlertEdgeDto(
+                    a.id, a.tenantId, a.fincaId, a.parcelaId, a.deviceId,
+                    a.tipoSensor, a.valor, a.unidad, a.tipoAlerta, a.severidad,
+                    a.confianza, a.accionTomada, a.duracionMinutos, a.decision,
+                    a.occurredAt)
+            FROM AlertEdgeJpaEntity a
             WHERE a.tenantId = :tenantId
             AND a.deviceId = :deviceId
             ORDER BY a.occurredAt DESC
             """)
-    List<AlertDto> findLatestByDevice(
+    List<AlertEdgeDto> findLatestByDevice(
             @Param("tenantId") String tenantId,
             @Param("deviceId") String deviceId,
             Pageable pageable);

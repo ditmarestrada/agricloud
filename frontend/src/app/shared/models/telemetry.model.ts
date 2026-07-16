@@ -47,10 +47,11 @@ export interface ParcelaSummaryDto {
   resumenHoy?: DailySummaryDto;
 }
 
-/** Nombrado distinto de AlertResponse (alert-service) — mismo nombre "AlertDto" en el
- * backend de telemetry-service, pero es una entidad completamente distinta (evento
- * de telemetría bruto, no la alerta gestionable con estado ACTIVA/RESUELTA/IGNORADA). */
-export interface TelemetryAlertDto {
+/** Nombrado igual que en el backend (telemetry-service) — evento de alerta
+ * detectado y resuelto en el edge, expuesto vía GET /api/telemetry/edge-alerts.
+ * Distinto de AlertResponse (alert-service), que es la alerta gestionable
+ * con workflow ACTIVA/RESUELTA/IGNORADA. */
+export interface AlertEdgeDto {
   id: string;
   tenantId: string;
   fincaId: string;
@@ -59,8 +60,11 @@ export interface TelemetryAlertDto {
   tipoSensor: string;
   valor?: number;
   unidad?: string;
+  tipoAlerta?: string;
+  severidad?: string;
   confianza?: number;
   accionTomada?: string;
+  duracionMinutos?: number;
+  decision?: string;
   occurredAt: string;
-  receivedAt: string;
 }

@@ -1,6 +1,6 @@
 package es.upv.ditmar.agricloud.telemetry.application.query.alert;
 
-import es.upv.ditmar.agricloud.telemetry.application.dto.AlertDto;
+import es.upv.ditmar.agricloud.telemetry.application.dto.AlertEdgeDto;
 import es.upv.ditmar.agricloud.telemetry.application.query.QueryHandler;
 import es.upv.ditmar.agricloud.telemetry.application.port.AlertQueryRepository;
 import lombok.RequiredArgsConstructor;
@@ -10,13 +10,13 @@ import org.springframework.stereotype.Component;
 
 @Component
 @RequiredArgsConstructor
-public class GetAlertHistoryQueryHandler
-        implements QueryHandler<GetAlertHistoryQuery, Page<AlertDto>> {
+public class GetEdgeAlertHistoryQueryHandler
+        implements QueryHandler<GetEdgeAlertHistoryQuery, Page<AlertEdgeDto>> {
 
     private final AlertQueryRepository alertQueryRepository;
 
     @Override
-    public Page<AlertDto> handle(GetAlertHistoryQuery query) {
+    public Page<AlertEdgeDto> handle(GetEdgeAlertHistoryQuery query) {
         return alertQueryRepository.findByFilters(
                 query.getTenantId(),
                 query.getParcelaId(),

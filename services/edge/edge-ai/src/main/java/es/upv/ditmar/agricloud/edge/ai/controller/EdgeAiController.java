@@ -8,6 +8,7 @@ import es.upv.ditmar.agricloud.edge.ai.model.SyncEstado;
 import es.upv.ditmar.agricloud.edge.ai.repository.DailySummaryRepository;
 import es.upv.ditmar.agricloud.edge.ai.repository.EdgeAlertRepository;
 import es.upv.ditmar.agricloud.edge.ai.repository.HourlyAggregateRepository;
+import es.upv.ditmar.agricloud.edge.ai.scheduler.DailySummaryScheduler;
 import es.upv.ditmar.agricloud.edge.ai.tflite.ModelManagementService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Page;
@@ -27,6 +28,8 @@ public class EdgeAiController {
     private final HourlyAggregateRepository hourlyAggregateRepository;
     private final DailySummaryRepository dailySummaryRepository;
     private final ModelManagementService modelManagementService;
+
+    private final DailySummaryScheduler dailySummaryScheduler;
 
     @GetMapping("/alerts")
     public ResponseEntity<Page<EdgeAlertResponse>> getAlerts(
@@ -135,5 +138,11 @@ public class EdgeAiController {
                 .inferenceCount(modelManagementService.getInferenceCount())
                 .fallbackActivo(modelManagementService.isFallbackActivo())
                 .build());
+    }
+
+    @PostMapping("/trigger-daily-summary")
+    public ResponseEntity<Void> forzarDailySummary() {
+        dailySummaryScheduler.calcularResumenDiario(); // o como se llame el método real con @Scheduled
+        return ResponseEntity.ok().build();
     }
 }

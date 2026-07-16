@@ -22,8 +22,8 @@ public interface AlertRepository extends JpaRepository<Alert, String> {
             AND (:parcelaId IS NULL OR a.parcelaId = :parcelaId)
             AND (:severidad IS NULL OR a.severidad = :severidad)
             AND (:estado IS NULL OR a.estado = :estado)
-            AND (:desde IS NULL OR a.createdAt >= :desde)
-            AND (:hasta IS NULL OR a.createdAt <= :hasta)
+            AND (:desde IS NULL OR a.occurredAt >= :desde)
+            AND (:hasta IS NULL OR a.occurredAt <= :hasta)
             ORDER BY a.createdAt DESC
             """)
     Page<Alert> findByFilters(
@@ -39,9 +39,9 @@ public interface AlertRepository extends JpaRepository<Alert, String> {
 
     Optional<Alert> findByIdAndTenantId(String id, String tenantId);
 
-    boolean existsByDeviceIdAndTipoAndEstadoAndTenantId(
+    boolean existsByDeviceIdAndTipoAlertaAndEstadoAndTenantId(
             String deviceId,
-            AlertType tipo,
+            AlertType tipoAlerta,
             EstadoAlerta estado,
             String tenantId
     );

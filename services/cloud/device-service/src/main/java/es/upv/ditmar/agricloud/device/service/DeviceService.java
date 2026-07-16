@@ -12,6 +12,7 @@ import es.upv.ditmar.agricloud.device.util.GeoJsonConverter;
 import jakarta.persistence.EntityNotFoundException;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
 import java.util.Set;
@@ -55,6 +56,8 @@ public class DeviceService {
                 .subtipo(request.getSubtipo())
                 .descripcion(request.getDescripcion())
                 .coordenadas(geoJsonConverter.toPoint(request.getCoordenadas()))
+                .umbralMinimo(esSensor(request.getTipo()) ? request.getUmbralMinimo() : null)
+                .umbralMaximo(esSensor(request.getTipo()) ? request.getUmbralMaximo() : null)
                 .build();
 
         return toResponse(deviceRepository.save(dispositivo));
@@ -106,6 +109,11 @@ public class DeviceService {
         dispositivo.setDescripcion(request.getDescripcion());
         dispositivo.setCoordenadas(geoJsonConverter.toPoint(request.getCoordenadas()));
 
+        if (esSensor(dispositivo.getTipo())) {
+            dispositivo.setUmbralMinimo(request.getUmbralMinimo());
+            dispositivo.setUmbralMaximo(request.getUmbralMaximo());
+        }
+
         return toResponse(deviceRepository.save(dispositivo));
     }
 
@@ -123,6 +131,36 @@ public class DeviceService {
         }
 
         dispositivo.setEstado(request.getEstado());
+        return toResponse(deviceRepository.save(dispositivo));
+    }
+
+    @Transactional
+    public DispositivoResponse configurarUmbrales(String deviceId, UmbralRequest request) {
+        String tenantId = TenantContext.getTenantId();
+
+        Dispositivo dispositivo = deviceRepository.findByIdAndTenantId(deviceId, tenantId)
+                .orElseThrow(() -> new EntityNotFoundException(
+                        "Dispositivo no encontrado: " + deviceId));
+
+        if (!esSensor(dispositivo.getTipo())) {
+            throw new IllegalArgumentException(
+                    "Los umbrales solo aplican a sensores");
+        }
+
+        if (request.getUmbralMinimo() != null && request.getUmbralMaximo() != null
+                && request.getUmbralMinimo() >= request.getUmbralMaximo()) {
+            throw new IllegalArgumentException(
+                    "umbralMinimo debe ser menor que umbralMaximo");
+        }
+
+        dispositivo.setUmbralMinimo(request.getUmbralMinimo());
+        dispositivo.setUmbralMaximo(request.getUmbralMaximo());
+
+        // Auto-transición a CONFIGURADO si estaba en REGISTRADO
+        if (dispositivo.getEstado() == EstadoDispositivo.REGISTRADO) {
+            dispositivo.setEstado(EstadoDispositivo.CONFIGURADO);
+        }
+
         return toResponse(deviceRepository.save(dispositivo));
     }
 
@@ -148,7 +186,11 @@ public class DeviceService {
         return deviceRepository.findAllByParcelaIdAndTenantId(parcelaId, tenantId)
                 .stream().map(this::toResponse).toList();
     }
-    
+
+    private boolean esSensor(TipoDispositivo tipo) {
+        return tipo == TipoDispositivo.SENSOR;
+    }
+
     private void validarCompatibilidadTipoSubtipo(TipoDispositivo tipo,
                                                   SubtipoDispositivo subtipo) {
         if (tipo == TipoDispositivo.SENSOR && !SUBTIPOS_SENSOR.contains(subtipo)) {
@@ -159,6 +201,23 @@ public class DeviceService {
             throw new IllegalArgumentException(
                     "Subtipo " + subtipo + " no es válido para tipo ACTUADOR");
         }
+    }
+
+    public DeviceThresholdResponse getUmbrales(String deviceId, String tenantId) {
+        Dispositivo dispositivo = deviceRepository.findByIdAndTenantId(deviceId, tenantId)
+                .orElseThrow(() -> new EntityNotFoundException(
+                        "Dispositivo no encontrado: " + deviceId));
+
+        return DeviceThresholdResponse.builder()
+                .deviceId(dispositivo.getId())
+                .subtipo(dispositivo.getSubtipo())
+                .umbralMinimo(dispositivo.getUmbralMinimo())
+                .umbralMaximo(dispositivo.getUmbralMaximo())
+                .tieneUmbrales(
+                        dispositivo.getUmbralMinimo() != null ||
+                                dispositivo.getUmbralMaximo() != null
+                )
+                .build();
     }
 
     private DispositivoResponse toResponse(Dispositivo d) {
@@ -172,6 +231,8 @@ public class DeviceService {
                 .subtipo(d.getSubtipo())
                 .estado(d.getEstado())
                 .coordenadas(geoJsonConverter.toGeoJson(d.getCoordenadas()))
+                .umbralMinimo(d.getUmbralMinimo())
+                .umbralMaximo(d.getUmbralMaximo())
                 .descripcion(d.getDescripcion())
                 .createdAt(d.getCreatedAt())
                 .updatedAt(d.getUpdatedAt())

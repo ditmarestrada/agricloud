@@ -1,21 +1,19 @@
 package es.upv.ditmar.agricloud.alert.messaging;
 
+import es.upv.ditmar.agricloud.alert.model.AlertType;
+import es.upv.ditmar.agricloud.alert.model.Severidad;
 import es.upv.ditmar.agricloud.alert.model.TipoSensor;
 import es.upv.ditmar.agricloud.alert.service.AlertService;
-import es.upv.ditmar.agricloud.alert.service.ThresholdEvaluator;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.amqp.rabbit.annotation.RabbitListener;
 import org.springframework.stereotype.Component;
 
-import java.util.Optional;
-
 @Slf4j
 @Component
 @RequiredArgsConstructor
 public class AlertMessageListener {
-
-    private final ThresholdEvaluator thresholdEvaluator;
+    
     private final AlertService alertService;
 
     @RabbitListener(queues = "${rabbitmq.queues.alert}")
@@ -29,22 +27,23 @@ public class AlertMessageListener {
             return;
         }
 
-        Optional<ThresholdEvaluator.EvaluationResult> result = thresholdEvaluator.evaluate(
-                event.getTenantId(),
-                event.getDeviceId(),
-                tipoSensor,
-                event.getValor(),
-                event.getUnidad()
-        );
-
-        result.ifPresent(r -> alertService.createIfNotDuplicate(
+        alertService.create(
+                event.getId(),
                 event.getTenantId(),
                 event.getFincaId(),
                 event.getParcelaId(),
                 event.getDeviceId(),
-                r,
-                event.getValor()
-        ));
+                mapTipoSensor(event.getTipoSensor()),
+                AlertType.valueOf(event.getTipoAlerta()),
+                Severidad.valueOf(event.getSeveridad()),
+                event.getValor(),
+                event.getUnidad(),
+                event.getConfianza(),
+                event.getAccionTomada(),
+                event.getDuracionMinutos(),
+                event.getDecision(),
+                event.getOccurredAt()
+        );
     }
 
     private TipoSensor mapTipoSensor(String tipo) {

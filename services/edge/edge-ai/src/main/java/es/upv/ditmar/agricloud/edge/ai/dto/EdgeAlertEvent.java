@@ -1,6 +1,6 @@
-package es.upv.ditmar.agricloud.telemetry.application.dto;
+package es.upv.ditmar.agricloud.edge.ai.dto;
 
-import es.upv.ditmar.agricloud.telemetry.domain.model.TipoSensor;
+import es.upv.ditmar.agricloud.edge.ai.model.TipoSensor;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Data;
@@ -12,7 +12,7 @@ import java.time.Instant;
 @Builder
 @NoArgsConstructor
 @AllArgsConstructor
-public class AlertDto {
+public class EdgeAlertEvent {
     private String id;
     private String tenantId;
     private String fincaId;
@@ -21,8 +21,11 @@ public class AlertDto {
     private TipoSensor tipoSensor;
     private Double valor;
     private String unidad;
+    private String tipoAlerta;
+    private String severidad;
     private Double confianza;
     private String accionTomada;
+    private Integer duracionMinutos;
+    private String decision;
     private Instant occurredAt;
-    private Instant receivedAt;
 }

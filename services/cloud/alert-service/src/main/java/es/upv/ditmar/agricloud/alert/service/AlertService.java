@@ -1,5 +1,6 @@
 package es.upv.ditmar.agricloud.alert.service;
 
+import com.github.f4b6a3.ulid.UlidCreator;
 import es.upv.ditmar.agricloud.alert.dto.AlertNotification;
 import es.upv.ditmar.agricloud.alert.dto.AlertResponse;
 import es.upv.ditmar.agricloud.alert.model.*;
@@ -24,54 +25,76 @@ public class AlertService {
     private final AlertWebSocketPublisher webSocketPublisher;
 
     @Transactional
-    public void createIfNotDuplicate(String tenantId, String fincaId, String parcelaId,
-                                     String deviceId, ThresholdEvaluator.EvaluationResult result,
-                                     Double valorMedido) {
+    public void create(String id,
+                       String tenantId,
+                       String fincaId,
+                       String parcelaId,
+                       String deviceId,
+                       TipoSensor tipoSensor,
+                       AlertType tipoAlerta,
+                       Severidad severidad,
+                       Double valorMedido,
+                       String unidad,
+                       Double confianza,
+                       String accionTomada,
+                       Integer duracionMinutos,
+                       String decision,
+                       Instant occurredAt) {
 
-        // Regla: no duplicar alertas ACTIVAS del mismo tipo para el mismo device
-        boolean yaExiste = alertRepository.existsByDeviceIdAndTipoAndEstadoAndTenantId(
-                deviceId, result.tipo(), EstadoAlerta.ACTIVA, tenantId);
+        boolean yaExiste = alertRepository.existsByDeviceIdAndTipoAlertaAndEstadoAndTenantId(
+                deviceId, tipoAlerta, EstadoAlerta.ACTIVA, tenantId);
 
         if (yaExiste) {
-            log.debug("Alerta duplicada ignorada device={} tipo={}", deviceId, result.tipo());
+            log.debug("Alerta duplicada ignorada device={} tipoAlerta={}", deviceId, tipoAlerta);
             return;
         }
+        
 
         Alert alert = Alert.builder()
+                .id(id != null ? id : UlidCreator.getUlid().toString())
                 .tenantId(tenantId)
                 .fincaId(fincaId)
                 .parcelaId(parcelaId)
                 .deviceId(deviceId)
-                .tipo(result.tipo())
-                .severidad(result.severidad())
-                .mensaje(result.mensaje())
+                .tipoSensor(tipoSensor)
+                .tipoAlerta(tipoAlerta)
+                .severidad(severidad)
                 .valorMedido(valorMedido)
-                .umbralSuperado(result.umbralSuperado())
+                .unidad(unidad)
+                .confianza(confianza)
+                .accionTomada(accionTomada)
+                .duracionMinutos(duracionMinutos)
+                .decision(decision)
+                .mensaje("Alerta de riego recibida desde el edge")
+                .estado(EstadoAlerta.ACTIVA)
+                .occurredAt(occurredAt)
                 .build();
 
         Alert saved = alertRepository.save(alert);
-        log.info("Alerta creada id={} tipo={} severidad={}", saved.getId(), saved.getTipo(), saved.getSeveridad());
+        log.info("Alerta creada id={} tipoAlerta={} severidad={}", saved.getId(), saved.getTipoAlerta(), saved.getSeveridad());
 
         webSocketPublisher.publish(tenantId, AlertNotification.builder()
                 .id(saved.getId())
+                .fincaId(saved.getFincaId())
                 .parcelaId(saved.getParcelaId())
-                .tipo(saved.getTipo())
+                .deviceId(saved.getDeviceId())
+                .tipoSensor(saved.getTipoSensor())
+                .tipoAlerta(saved.getTipoAlerta())
                 .severidad(saved.getSeveridad())
                 .mensaje(saved.getMensaje())
-                .createdAt(saved.getCreatedAt())
+                .occurredAt(saved.getOccurredAt())
                 .build());
     }
 
-    public  Page<AlertResponse> findByFilters(String tenantId, String fincaId, String parcelaId,
-                                           Severidad severidad, EstadoAlerta estado,
-                                           Instant desde, Instant hasta,
-                                           int page, int size) {
+    public Page<AlertResponse> findByFilters(String tenantId, String fincaId, String parcelaId,
+                                             Severidad severidad, EstadoAlerta estado,
+                                             Instant desde, Instant hasta,
+                                             int page, int size) {
 
         return alertRepository.findByFilters(
                         tenantId, fincaId, parcelaId, severidad, estado, desde, hasta,
                         PageRequest.of(page, size))
                 .map(this::toResponse);
-    
     }
 
     public AlertResponse findById(String tenantId, String id) {
@@ -104,13 +127,18 @@ public class AlertService {
                 .fincaId(a.getFincaId())
                 .parcelaId(a.getParcelaId())
                 .deviceId(a.getDeviceId())
-                .tipo(a.getTipo())
+                .tipoSensor(a.getTipoSensor())
+                .tipoAlerta(a.getTipoAlerta())
                 .severidad(a.getSeveridad())
                 .mensaje(a.getMensaje())
                 .valorMedido(a.getValorMedido())
-                .umbralSuperado(a.getUmbralSuperado())
+                .unidad(a.getUnidad())
+                .confianza(a.getConfianza())
+                .accionTomada(a.getAccionTomada())
+                .duracionMinutos(a.getDuracionMinutos())
+                .decision(a.getDecision())
                 .estado(a.getEstado())
-                .createdAt(a.getCreatedAt())
+                .occurredAt(a.getOccurredAt())
                 .resolvedAt(a.getResolvedAt())
                 .build();
     }

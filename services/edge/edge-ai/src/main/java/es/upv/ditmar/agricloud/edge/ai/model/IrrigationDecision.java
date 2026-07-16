@@ -37,6 +37,10 @@ public class IrrigationDecision {
     @Column(nullable = false)
     private DecisionRiego decision;
 
+    @Enumerated(EnumType.STRING)
+    @Column(name = "accion_tomada",nullable = false)
+    private AccionTomada accionTomada;
+
     @Column(name = "duracion_minutos", nullable = false)
     private Integer duracionMinutos;
 

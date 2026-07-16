@@ -45,9 +45,25 @@ public class EdgeAlert {
 
     @Column(nullable = false)
     private Double confianza;
+    
+    @Enumerated(EnumType.STRING)
+    @Column(name = "tipo_alerta", nullable = false)
+    private TipoAlerta tipoAlerta;
 
-    @Column(name = "accion_tomada")
-    private String accionTomada;
+    @Enumerated(EnumType.STRING)
+    @Column(name = "severidad", nullable = false)
+    private Severidad severidad;
+
+    @Enumerated(EnumType.STRING)
+    @Column(nullable = false)
+    private DecisionRiego decision;
+    
+    @Enumerated(EnumType.STRING)
+    @Column(name = "accion_tomada", nullable = false)
+    private AccionTomada accionTomada;
+
+    @Column(name = "duracion_minutos", nullable = false)
+    private Integer duracionMinutos;
 
     @Column(name = "occurred_at", nullable = false)
     private Instant occurredAt;
