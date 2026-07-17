@@ -87,12 +87,12 @@ public class AlertService {
     }
 
     public Page<AlertResponse> findByFilters(String tenantId, String fincaId, String parcelaId,
-                                             Severidad severidad, EstadoAlerta estado,
+                                             String deviceId, Severidad severidad, EstadoAlerta estado,
                                              Instant desde, Instant hasta,
                                              int page, int size) {
 
         return alertRepository.findByFilters(
-                        tenantId, fincaId, parcelaId, severidad, estado, desde, hasta,
+                        tenantId, fincaId, parcelaId, deviceId, severidad, estado, desde, hasta,
                         PageRequest.of(page, size))
                 .map(this::toResponse);
     }

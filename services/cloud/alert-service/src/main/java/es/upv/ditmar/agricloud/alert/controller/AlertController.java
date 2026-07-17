@@ -23,6 +23,7 @@ public class AlertController {
             @RequestHeader("X-Tenant-ID") String tenantId,
             @RequestParam(required = false) String fincaId,
             @RequestParam(required = false) String parcelaId,
+            @RequestParam(required = false) String deviceId,
             @RequestParam(required = false) Severidad severidad,
             @RequestParam(required = false) EstadoAlerta estado,
             @RequestParam(required = false) Instant desde,
@@ -31,7 +32,7 @@ public class AlertController {
             @RequestParam(defaultValue = "20") int size) {
 
         return ResponseEntity.ok(
-                alertService.findByFilters(tenantId, fincaId, parcelaId, severidad, estado, desde, hasta, page, size));
+                alertService.findByFilters(tenantId, fincaId, parcelaId, deviceId, severidad, estado, desde, hasta, page, size));
     }
 
     @GetMapping("/{id}")

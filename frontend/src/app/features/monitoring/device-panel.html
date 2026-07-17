@@ -79,7 +79,7 @@
           @for (a of alertas(); track a.id) {
             <li class="text-xs bg-muted rounded-lg px-3 py-2">
               <div class="flex items-center justify-between gap-2 mb-1">
-                <p class="text-foreground font-medium">{{ a.valor }} {{ a.unidad }}</p>
+                <p class="text-foreground font-medium">{{ a.mensaje }}</p>
                 @if (a.severidad) {
                   <span
                     class="inline-flex items-center rounded-full px-2 py-0.5 text-[10px] font-medium shrink-0"
@@ -89,6 +89,9 @@
                   </span>
                 }
               </div>
+              @if (a.valorMedido != null) {
+                <p class="text-muted-foreground">{{ a.valorMedido }} {{ a.unidad }}</p>
+              }
               @if (a.accionTomada) {
                 <p class="text-muted-foreground">{{ a.accionTomada }}</p>
               }

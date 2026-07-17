@@ -20,16 +20,18 @@ public interface AlertRepository extends JpaRepository<Alert, String> {
             WHERE a.tenantId = :tenantId
             AND (a.fincaId IS NOT NULL OR a.fincaId = :fincaId)  
             AND (:parcelaId IS NULL OR a.parcelaId = :parcelaId)
+            AND (:deviceId IS NULL OR a.deviceId = :deviceId)
             AND (:severidad IS NULL OR a.severidad = :severidad)
-            AND (:estado IS NULL OR a.estado = :estado)
-            AND (:desde IS NULL OR a.occurredAt >= :desde)
-            AND (:hasta IS NULL OR a.occurredAt <= :hasta)
+            AND (:estado IS NULL OR a.estado = :estado)                        
+            AND a.occurredAt >= COALESCE(:desde, a.occurredAt)
+            AND a.occurredAt <= COALESCE(:hasta, a.occurredAt)
             ORDER BY a.createdAt DESC
             """)
     Page<Alert> findByFilters(
             @Param("tenantId") String tenantId,
             @Param("fincaId") String fincaId,
             @Param("parcelaId") String parcelaId,
+            @Param("deviceId") String deviceId,
             @Param("severidad") Severidad severidad,
             @Param("estado") EstadoAlerta estado,
             @Param("desde") Instant desde,

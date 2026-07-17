@@ -15,9 +15,9 @@
         ></span>
         {{ webSocketService.connected() ? 'En vivo' : 'Sin conexión' }}
       </span>
-      <span class="text-status-ok font-medium">{{ monitoringStore.activos() }} activos</span>
+      <span class="text-status-ok font-medium">{{ monitoringStore.activos() }} dispositivos activos</span>
       @if (monitoringStore.enFallo() > 0) {
-        <span class="text-status-critical font-medium">{{ monitoringStore.enFallo() }} en fallo</span>
+        <span class="text-status-critical font-medium">{{ monitoringStore.enFallo() }} dispositivos en fallo</span>
       }
     </div>
   </div>
