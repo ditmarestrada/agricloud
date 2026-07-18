@@ -33,8 +33,8 @@ public class DailySummaryScheduler {
     public void calcularResumenDiario() {
         log.info("Calculando resúmenes diarios...");
 
-        Instant dayStart = Instant.now().truncatedTo(ChronoUnit.DAYS);
-        Instant dayEnd   = dayStart.plus(1, ChronoUnit.DAYS);
+        Instant dayEnd   = Instant.now().truncatedTo(ChronoUnit.DAYS); // hoy 00:00
+        Instant dayStart = dayEnd.minus(1, ChronoUnit.DAYS);           // ayer 00:00
 
         // 1 query — resumen de hourly aggregates por parcela
         List<HourlyAggregateRepository.DailySummaryProjection> resumenes =

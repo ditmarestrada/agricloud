@@ -45,7 +45,7 @@ connectivity:
 sync:
   retry-attempts: ${SYNC_RETRY_ATTEMPTS:3}
   hourly-cron: "0 5 * * * *"    # :05 — 5 minutos después
-  daily-cron: "0 5 0 * * *"     # cada día a las 00:05
+  daily-cron: "0 15 0 * * *"    # cada día a las 00:15
 
 ota:
   models-path: ${OTA_MODELS_PATH:/models}

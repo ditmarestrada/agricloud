@@ -36,7 +36,7 @@ tflite:
 
 scheduling:
   hourly-cron: "0 0 * * * *"    # cada hora en punto
-  daily-cron: "0 55 23 * * *"   # cada día a las 23:55
+  daily-cron: "0 5 0 * * *"   # 00:05 — calcula el día anterior completo
   
 management:
   endpoints:

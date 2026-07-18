@@ -18,11 +18,11 @@ public interface AlertRepository extends JpaRepository<Alert, String> {
     @Query("""
             SELECT a FROM Alert a
             WHERE a.tenantId = :tenantId
-            AND (a.fincaId IS NOT NULL OR a.fincaId = :fincaId)  
-            AND (:parcelaId IS NULL OR a.parcelaId = :parcelaId)
-            AND (:deviceId IS NULL OR a.deviceId = :deviceId)
-            AND (:severidad IS NULL OR a.severidad = :severidad)
-            AND (:estado IS NULL OR a.estado = :estado)                        
+            AND a.fincaId = COALESCE(:fincaId, a.fincaId)  
+            AND a.parcelaId = COALESCE(:parcelaId, a.parcelaId)
+            AND a.deviceId = COALESCE(:deviceId, a.deviceId)
+            AND a.severidad = COALESCE(:severidad, a.severidad)
+            AND a.estado = COALESCE(:estado, a.estado)                  
             AND a.occurredAt >= COALESCE(:desde, a.occurredAt)
             AND a.occurredAt <= COALESCE(:hasta, a.occurredAt)
             ORDER BY a.createdAt DESC
