@@ -35,6 +35,27 @@ export class DeviceDetail implements OnInit {
   readonly savingUmbrales = signal(false);
   readonly changingEstado = signal(false);
 
+  /** De dónde venimos (Dispositivos o el detalle de una parcela), para que "volver" no sea siempre fijo */
+  private readonly returnFrom = signal<string | null>(null);
+  private readonly returnFincaId = signal<string | null>(null);
+  private readonly returnParcelaId = signal<string | null>(null);
+
+  readonly backLink = computed(() => {
+    if (this.returnFrom() === 'parcel' && this.returnFincaId() && this.returnParcelaId()) {
+      return ['/farms', this.returnFincaId()!, 'parcels', this.returnParcelaId()!];
+    }
+    return ['/devices'];
+  });
+
+  readonly backLabel = computed(() => (this.returnFrom() === 'parcel' ? '← Parcela' : '← Dispositivos'));
+
+  /** Se reenvía al link "Editar" para que, al volver del formulario, este detalle recuerde el origen */
+  readonly editQueryParams = computed(() =>
+    this.returnFrom() === 'parcel'
+      ? { from: 'parcel', fincaId: this.returnFincaId(), parcelaId: this.returnParcelaId() }
+      : {},
+  );
+
   readonly estados: EstadoDispositivo[] = ['REGISTRADO', 'CONFIGURADO', 'ACTIVO', 'INACTIVO', 'FALLO'];
   readonly estadoLabels = ESTADO_LABELS;
   readonly subtipoLabels = SUBTIPO_LABELS;
@@ -76,6 +97,11 @@ export class DeviceDetail implements OnInit {
   async ngOnInit(): Promise<void> {
     const id = this.route.snapshot.paramMap.get('deviceId')!;
     this.deviceId.set(id);
+
+    const qp = this.route.snapshot.queryParamMap;
+    this.returnFrom.set(qp.get('from'));
+    this.returnFincaId.set(qp.get('fincaId'));
+    this.returnParcelaId.set(qp.get('parcelaId'));
 
     if (this.deviceStore.dispositivos().length === 0) {
       await this.deviceStore.loadAll();

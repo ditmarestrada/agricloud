@@ -39,6 +39,24 @@ export class DeviceForm implements OnInit {
   readonly error = signal<string | null>(null);
   readonly coordenadas = signal<GeoJsonPoint | undefined>(undefined);
 
+  /** Solo aplica en modo edición: de dónde venía device-detail, para devolverle el mismo origen */
+  private readonly returnFrom = signal<string | null>(null);
+  private readonly returnFincaId = signal<string | null>(null);
+  private readonly returnParcelaId = signal<string | null>(null);
+
+  readonly editReturnQueryParams = computed(() =>
+    this.returnFrom() === 'parcel'
+      ? { from: 'parcel', fincaId: this.returnFincaId(), parcelaId: this.returnParcelaId() }
+      : {},
+  );
+
+  /** En edición siempre se vuelve al detalle del dispositivo, nunca a la finca */
+  readonly backLink = computed(() =>
+    this.deviceId()
+      ? ['/devices', this.deviceId()!]
+      : ['/farms', this.fincaId(), 'parcels', this.parcelaId()],
+  );
+
   readonly parcelaPoligono = computed(
     () => this.parcelStore.parcelas().find((p) => p.id === this.parcelaId())?.poligono,
   );
@@ -66,6 +84,12 @@ export class DeviceForm implements OnInit {
     if (deviceId) {
       // ---- Modo edición: nombre/descripcion/coordenadas (umbral se edita aparte, en device-detail) ----
       this.deviceId.set(deviceId);
+
+      const qp = this.route.snapshot.queryParamMap;
+      this.returnFrom.set(qp.get('from'));
+      this.returnFincaId.set(qp.get('fincaId'));
+      this.returnParcelaId.set(qp.get('parcelaId'));
+
       if (this.deviceStore.dispositivos().length === 0) {
         await this.deviceStore.loadAll();
       }
@@ -123,7 +147,7 @@ export class DeviceForm implements OnInit {
           coordenadas: this.coordenadas(),
         });
         this.toastService.success('Dispositivo actualizado');
-        this.router.navigate(['/devices', id]);
+        this.router.navigate(['/devices', id], { queryParams: this.editReturnQueryParams() });
       } catch (err) {
         this.error.set(extractErrorMessage(err, 'No se pudo guardar el dispositivo'));
       } finally {

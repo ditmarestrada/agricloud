@@ -132,7 +132,7 @@
                     type="button"
                     (click)="onResolve(a.id, $event)"
                     [disabled]="pendingActionId() === a.id"
-                    class="inline-flex items-center gap-1 text-xs text-status-ok hover:underline disabled:opacity-40 mr-3"
+                    class="inline-flex items-center gap-1 text-xs font-medium bg-status-ok/10 text-status-ok border border-status-ok/30 rounded-lg px-2.5 py-1 hover:bg-status-ok/20 disabled:opacity-40 disabled:cursor-not-allowed mr-2"
                   >
                     <svg lucideCheck class="w-3.5 h-3.5"></svg>
                     Resolver
@@ -141,7 +141,7 @@
                     type="button"
                     (click)="onIgnore(a.id, $event)"
                     [disabled]="pendingActionId() === a.id"
-                    class="inline-flex items-center gap-1 text-xs text-muted-foreground hover:underline disabled:opacity-40"
+                    class="inline-flex items-center gap-1 text-xs font-medium bg-muted text-muted-foreground border border-border rounded-lg px-2.5 py-1 hover:bg-secondary disabled:opacity-40 disabled:cursor-not-allowed"
                   >
                     <svg lucideEyeOff class="w-3.5 h-3.5"></svg>
                     Ignorar

@@ -40,7 +40,8 @@
     <div class="h-64 w-full rounded-xl overflow-hidden border border-border mb-6">
       <app-map-polygon-viewer
         [polygon]="f.poligono"
-        [referencePolygons]="parcelasPoligonos()"
+        [parcelaMarkers]="parcelaMarkers()"
+        (parcelaClick)="onParcelaClick($event)"
         class="block h-full w-full"
       />
     </div>

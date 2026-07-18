@@ -22,6 +22,13 @@ export interface DeviceMarkerData {
   coordenadas: GeoJsonPoint;
 }
 
+/** Parcela con su recuento total de dispositivos, para pintarla como polígono clicable con badge */
+export interface ParcelaSummaryMarker {
+  id: string;
+  poligono: GeoJsonPolygon;
+  deviceCount: number;
+}
+
 const ESTADO_COLOR: Record<string, string> = {
   ACTIVO: 'var(--color-status-ok)',
   FALLO: 'var(--color-status-critical)',
@@ -39,12 +46,16 @@ export class MapPolygonViewer implements OnDestroy {
   readonly referencePolygons = input<GeoJsonPolygon[]>([]);
   readonly markers = input<DeviceMarkerData[]>([]);
   readonly markerClick = output<string>();
+  /** Parcelas clicables con su badge de cantidad de dispositivos (uso: detalle de finca) */
+  readonly parcelaMarkers = input<ParcelaSummaryMarker[]>([]);
+  readonly parcelaClick = output<string>();
 
   private readonly mapContainer = viewChild.required<ElementRef<HTMLDivElement>>('mapContainer');
   private map?: L.Map;
   private mainLayer?: L.GeoJSON;
   private referenceLayer?: L.GeoJSON;
   private markerLayer?: L.LayerGroup;
+  private parcelaMarkersLayer?: L.LayerGroup;
   private readonly mapReady = signal(false);
 
   constructor() {
@@ -67,6 +78,12 @@ export class MapPolygonViewer implements OnDestroy {
       const markers = this.markers();
       if (!this.mapReady() || !this.map) return;
       this.renderMarkers(markers);
+    });
+
+    effect(() => {
+      const parcelas = this.parcelaMarkers();
+      if (!this.mapReady() || !this.map) return;
+      this.renderParcelaMarkers(parcelas);
     });
   }
 
@@ -144,5 +161,39 @@ export class MapPolygonViewer implements OnDestroy {
 
   ngOnDestroy(): void {
     this.map?.remove();
+  }
+
+  private renderParcelaMarkers(parcelas: ParcelaSummaryMarker[]): void {
+    if (!this.map) return;
+
+    this.parcelaMarkersLayer?.remove();
+    this.parcelaMarkersLayer = L.layerGroup();
+
+    for (const p of parcelas) {
+      const polygonLayer = L.geoJSON(p.poligono, {
+        style: {
+          color: 'var(--color-primary)',
+          weight: 2,
+          fillColor: 'var(--color-primary)',
+          fillOpacity: 0.1,
+        },
+      });
+      polygonLayer.on('click', () => this.parcelaClick.emit(p.id));
+      polygonLayer.addTo(this.parcelaMarkersLayer);
+
+      const center = polygonLayer.getBounds().getCenter();
+      const badge = L.marker(center, {
+        icon: L.divIcon({
+          className: '',
+          html: `<div style="cursor:pointer;background:var(--color-primary);color:var(--color-primary-foreground);border:2px solid var(--color-card);border-radius:9999px;min-width:22px;height:22px;display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:600;padding:0 6px;box-shadow:0 1px 2px rgba(0,0,0,0.25);">${p.deviceCount}</div>`,
+          iconSize: [22, 22],
+          iconAnchor: [11, 11],
+        }),
+      });
+      badge.on('click', () => this.parcelaClick.emit(p.id));
+      badge.addTo(this.parcelaMarkersLayer);
+    }
+
+    this.parcelaMarkersLayer.addTo(this.map);
   }
 }

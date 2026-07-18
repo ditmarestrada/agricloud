@@ -1,5 +1,5 @@
 <div class="flex items-center gap-3 mb-6">
-  <a routerLink="/devices" class="text-sm text-muted-foreground hover:text-foreground">← Dispositivos</a>
+  <a [routerLink]="backLink()" class="text-sm text-muted-foreground hover:text-foreground">{{ backLabel() }}</a>
 </div>
 
 @if (dispositivo(); as d) {
@@ -11,6 +11,7 @@
     <div class="flex gap-2">
       <a
         [routerLink]="['/devices', d.id, 'edit']"
+        [queryParams]="editQueryParams()"
         class="flex items-center gap-2 border border-border rounded-lg px-3 py-2 text-sm font-medium hover:bg-muted transition-colors"
       >
         Editar

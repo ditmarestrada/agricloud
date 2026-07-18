@@ -1,4 +1,5 @@
 import { computed, inject } from '@angular/core';
+import { Router } from '@angular/router';
 import { patchState, signalStore, withComputed, withMethods, withState } from '@ngrx/signals';
 import { firstValueFrom } from 'rxjs';
 import { LoginRequest, RegisterRequest, Rol } from '../../shared/models/auth.model';
@@ -30,7 +31,7 @@ export const AuthStore = signalStore(
     isAuthenticated: computed(() => token() !== null),
     isAdmin: computed(() => rol() === 'ADMIN_PLATAFORMA'),
   })),
-  withMethods((store, authService = inject(AuthService), webSocketService = inject(WebSocketService)) => ({
+  withMethods((store, authService = inject(AuthService), webSocketService = inject(WebSocketService), router = inject(Router)) => ({
     async login(payload: LoginRequest) {
       patchState(store, { loading: true, error: null });
       try {
@@ -68,6 +69,7 @@ export const AuthStore = signalStore(
     logout() {
       webSocketService.disconnect();
       patchState(store, initialState);
+      router.navigate(['/auth/login']);
     },
   })),
 );

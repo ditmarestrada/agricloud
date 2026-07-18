@@ -1,11 +1,12 @@
 import { Component, OnInit, computed, inject, signal } from '@angular/core';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { LucidePencil, LucideTrash2, LucidePlus, LucideSprout } from '@lucide/angular';
-import { MapPolygonViewer } from '../../shared/ui/map-polygon-viewer';
+import { MapPolygonViewer, ParcelaSummaryMarker } from '../../shared/ui/map-polygon-viewer';
 import { ConfirmService } from '../../core/layout/confirm.service';
 import { ToastService } from '../../core/layout/toast.service';
 import { FarmStore } from './farm.store';
 import { ParcelStore } from '../parcels/parcel.store';
+import { DeviceStore } from '../devices/device.store';
 
 @Component({
   selector: 'app-farm-detail',
@@ -19,6 +20,7 @@ export class FarmDetail implements OnInit {
   private readonly toastService = inject(ToastService);
   readonly farmStore = inject(FarmStore);
   readonly parcelStore = inject(ParcelStore);
+  readonly deviceStore = inject(DeviceStore);
 
   readonly fincaId = signal<string>('');
   readonly deleting = signal(false);
@@ -26,11 +28,25 @@ export class FarmDetail implements OnInit {
   readonly finca = computed(() =>
     this.farmStore.fincas().find((f) => f.id === this.fincaId()),
   );
-  readonly parcelasPoligonos = computed(() =>
+
+  /** Cantidad de dispositivos por parcela, calculada a partir de los dispositivos de toda la finca */
+  private readonly deviceCountByParcela = computed(() => {
+    const counts = new Map<string, number>();
+    for (const d of this.deviceStore.dispositivos()) {
+      counts.set(d.parcelaId, (counts.get(d.parcelaId) ?? 0) + 1);
+    }
+    return counts;
+  });
+
+  readonly parcelaMarkers = computed<ParcelaSummaryMarker[]>(() =>
     this.parcelStore
       .parcelas()
-      .map((p) => p.poligono)
-      .filter((p): p is NonNullable<typeof p> => !!p),
+      .filter((p) => !!p.poligono)
+      .map((p) => ({
+        id: p.id,
+        poligono: p.poligono!,
+        deviceCount: this.deviceCountByParcela().get(p.id) ?? 0,
+      })),
   );
 
   async ngOnInit(): Promise<void> {
@@ -40,7 +56,14 @@ export class FarmDetail implements OnInit {
     if (this.farmStore.fincas().length === 0) {
       await this.farmStore.loadAll();
     }
-    await this.parcelStore.loadByFinca(id);
+    await Promise.all([
+      this.parcelStore.loadByFinca(id),
+      this.deviceStore.loadAll({ fincaId: id }),
+    ]);
+  }
+
+  onParcelaClick(parcelaId: string): void {
+    this.router.navigate(['/farms', this.fincaId(), 'parcels', parcelaId]);
   }
 
   async remove(): Promise<void> {

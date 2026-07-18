@@ -64,6 +64,7 @@
       @for (dispositivo of deviceStore.dispositivos(); track dispositivo.id) {
         <a
           [routerLink]="['/devices', dispositivo.id]"
+          [queryParams]="{ from: 'parcel', fincaId: fincaId(), parcelaId: parcelaId() }"
           class="bg-card border border-border rounded-xl p-4 hover:border-primary transition-colors"
         >
           <div class="flex items-start gap-3">
