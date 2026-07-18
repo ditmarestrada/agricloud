@@ -21,8 +21,8 @@ public interface DailySummaryJpaRepository extends JpaRepository<DailySummaryJpa
             FROM DailySummaryJpaEntity d
             WHERE d.tenantId = :tenantId
             AND d.parcelaId = :parcelaId
-            AND d.dayStart >= :desde
-            AND d.dayStart <= :hasta
+            AND d.receivedAt >= COALESCE(:desde, d.receivedAt)
+            AND d.receivedAt <= COALESCE(:hasta, d.receivedAt)
             ORDER BY d.dayStart DESC
             """)
     Page<DailySummaryDto> findByParcela(

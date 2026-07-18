@@ -55,7 +55,7 @@ export class MonitoringLive implements OnInit {
   }
 
   onParcelaClick(parcelaId: string): void {
-    this.router.navigate(['/farms', this.fincaId(), 'parcels', parcelaId]);
+    this.router.navigate(['/monitoring', this.fincaId(), 'parcels', parcelaId]);
   }
 
   closePanel(): void {

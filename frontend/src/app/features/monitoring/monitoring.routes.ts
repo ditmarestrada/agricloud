@@ -9,4 +9,8 @@ export const MONITORING_ROUTES: Routes = [
     path: ':fincaId',
     loadComponent: () => import('./monitoring-live').then((m) => m.MonitoringLive),
   },
+  {
+    path: ':fincaId/parcels/:parcelaId',
+    loadComponent: () => import('./parcel-dashboard').then((m) => m.ParcelDashboard),
+  },
 ];

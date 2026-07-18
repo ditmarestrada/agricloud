@@ -1,0 +1,307 @@
+<div class="flex items-center gap-3 mb-4">
+  <a
+    [routerLink]="['/monitoring', fincaId()]"
+    class="flex items-center gap-1.5 text-sm text-muted-foreground hover:text-foreground"
+  >
+    <svg lucideArrowLeft class="w-4 h-4"></svg>
+    Volver al mapa
+  </a>
+</div>
+
+@if (parcelaLoading()) {
+  <p class="text-sm text-muted-foreground">Cargando parcela…</p>
+} @else if (parcela(); as p) {
+  <div class="mb-6">
+    <h1 class="text-xl font-semibold text-foreground">{{ p.nombre }}</h1>
+    @if (p.tipoCultivo) {
+      <p class="text-sm text-muted-foreground mt-1">{{ p.tipoCultivo }}</p>
+    }
+  </div>
+
+  <!-- Tabs -->
+  <div class="flex items-center gap-1 border-b border-border mb-6">
+    <button
+      type="button"
+      (click)="switchTab('daily')"
+      class="px-4 py-2.5 text-sm font-medium border-b-2 -mb-px transition-colors"
+      [class]="tab() === 'daily'
+        ? 'border-primary text-primary'
+        : 'border-transparent text-muted-foreground hover:text-foreground'"
+    >
+      Resumen diario
+    </button>
+    <button
+      type="button"
+      (click)="switchTab('hourly')"
+      class="px-4 py-2.5 text-sm font-medium border-b-2 -mb-px transition-colors"
+      [class]="tab() === 'hourly'
+        ? 'border-primary text-primary'
+        : 'border-transparent text-muted-foreground hover:text-foreground'"
+    >
+      Agregados horarios
+    </button>
+  </div>
+
+  <!-- ==================== TAB: RESUMEN DIARIO ==================== -->
+  @if (tab() === 'daily') {
+    @if (latestDailyLoading()) {
+      <p class="text-sm text-muted-foreground mb-6">Cargando resumen de hoy…</p>
+    } @else if (latestDaily(); as d) {
+      <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-4 mb-6">
+        <div class="bg-card border border-border rounded-xl p-4">
+          <p class="text-xs font-medium text-muted-foreground uppercase tracking-wide">Humedad media</p>
+          <p class="text-xl font-semibold text-foreground mt-1">
+            {{ d.humedadMedia ?? '—' }}<span class="text-sm font-normal text-muted-foreground"> %</span>
+          </p>
+        </div>
+        <div class="bg-card border border-border rounded-xl p-4">
+          <p class="text-xs font-medium text-muted-foreground uppercase tracking-wide">Temperatura media</p>
+          <p class="text-xl font-semibold text-foreground mt-1">
+            {{ d.temperaturaMedia ?? '—' }}<span class="text-sm font-normal text-muted-foreground"> °C</span>
+          </p>
+        </div>
+        <div class="bg-card border border-border rounded-xl p-4">
+          <p class="text-xs font-medium text-muted-foreground uppercase tracking-wide">Lecturas</p>
+          <p class="text-xl font-semibold text-foreground mt-1">{{ d.lecturasRecibidas ?? 0 }}</p>
+        </div>
+        <div class="bg-card border border-border rounded-xl p-4">
+          <p class="text-xs font-medium text-muted-foreground uppercase tracking-wide">Alertas críticas</p>
+          <p
+            class="text-xl font-semibold mt-1"
+            [class]="(d.alertasCriticas ?? 0) > 0 ? 'text-status-critical' : 'text-foreground'"
+          >
+            {{ d.alertasCriticas ?? 0 }}
+          </p>
+        </div>
+        <div class="bg-card border border-border rounded-xl p-4">
+          <p class="text-xs font-medium text-muted-foreground uppercase tracking-wide">Riegos normales</p>
+          <p class="text-xl font-semibold text-foreground mt-1">{{ d.riegosNormales ?? 0 }}</p>
+        </div>
+        <div class="bg-card border border-border rounded-xl p-4">
+          <p class="text-xs font-medium text-muted-foreground uppercase tracking-wide">Riegos urgentes</p>
+          <p
+            class="text-xl font-semibold mt-1"
+            [class]="(d.riegosUrgentes ?? 0) > 0 ? 'text-status-warning' : 'text-foreground'"
+          >
+            {{ d.riegosUrgentes ?? 0 }}
+          </p>
+        </div>
+      </div>
+      <p class="text-xs text-muted-foreground -mt-4 mb-6">
+        Último resumen: {{ d.dayStart | date: 'dd/MM/yyyy' }}
+      </p>
+    } @else {
+      <div class="bg-card border border-border rounded-xl p-6 text-center text-sm text-muted-foreground mb-6">
+        Todavía no hay resumen diario para esta parcela
+      </div>
+    }
+
+    <div class="grid grid-cols-1 lg:grid-cols-2 gap-4 mb-6">
+      <div class="bg-card border border-border rounded-xl p-4">
+        <p class="text-sm font-medium text-foreground mb-2">Humedad media (%) — últimos {{ 30 }} días</p>
+        @if (dailyChartLoading()) {
+          <div class="h-48 flex items-center justify-center text-xs text-muted-foreground">Cargando…</div>
+        } @else if (dailyChartHumedad().length === 0) {
+          <div class="h-48 flex items-center justify-center text-xs text-muted-foreground">Sin datos históricos</div>
+        } @else {
+          <div class="h-48">
+            <app-sensor-line-chart [dataPoints]="dailyChartHumedad()" unidad="%" />
+          </div>
+        }
+      </div>
+      <div class="bg-card border border-border rounded-xl p-4">
+        <p class="text-sm font-medium text-foreground mb-2">Temperatura media (°C) — últimos {{ 30 }} días</p>
+        @if (dailyChartLoading()) {
+          <div class="h-48 flex items-center justify-center text-xs text-muted-foreground">Cargando…</div>
+        } @else if (dailyChartTemperatura().length === 0) {
+          <div class="h-48 flex items-center justify-center text-xs text-muted-foreground">Sin datos históricos</div>
+        } @else {
+          <div class="h-48">
+            <app-sensor-line-chart [dataPoints]="dailyChartTemperatura()" unidad="°C" />
+          </div>
+        }
+      </div>
+    </div>
+
+    <div class="bg-card border border-border rounded-xl overflow-hidden">
+      <p class="text-sm font-medium text-foreground px-4 pt-4 pb-2">Histórico de resúmenes diarios</p>
+      @if (dailyTableLoading()) {
+        <p class="text-sm text-muted-foreground px-4 pb-4">Cargando…</p>
+      } @else if (dailyTable().length === 0) {
+        <p class="text-sm text-muted-foreground px-4 pb-4">Sin resúmenes registrados</p>
+      } @else {
+        <div class="overflow-x-auto">
+          <table class="w-full text-sm">
+            <thead>
+              <tr class="border-b border-border text-muted-foreground text-xs uppercase tracking-wide">
+                <th class="text-left font-medium px-4 py-2">Fecha</th>
+                <th class="text-right font-medium px-4 py-2">Humedad media</th>
+                <th class="text-right font-medium px-4 py-2">Temperatura media</th>
+                <th class="text-right font-medium px-4 py-2">Lecturas</th>
+                <th class="text-right font-medium px-4 py-2">Alertas críticas</th>
+                <th class="text-right font-medium px-4 py-2">Riegos normales</th>
+                <th class="text-right font-medium px-4 py-2">Riegos urgentes</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (row of dailyTable(); track row.id) {
+                <tr class="border-b border-border last:border-0">
+                  <td class="px-4 py-2 text-foreground">{{ row.dayStart | date: 'dd/MM/yyyy' }}</td>
+                  <td class="px-4 py-2 text-right text-foreground">{{ row.humedadMedia ?? '—' }}</td>
+                  <td class="px-4 py-2 text-right text-foreground">{{ row.temperaturaMedia ?? '—' }}</td>
+                  <td class="px-4 py-2 text-right text-foreground">{{ row.lecturasRecibidas ?? 0 }}</td>
+                  <td class="px-4 py-2 text-right text-foreground">{{ row.alertasCriticas ?? 0 }}</td>
+                  <td class="px-4 py-2 text-right text-foreground">{{ row.riegosNormales ?? 0 }}</td>
+                  <td class="px-4 py-2 text-right text-foreground">{{ row.riegosUrgentes ?? 0 }}</td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+
+        @if (dailyTableTotalPages() > 1) {
+          <div class="flex items-center justify-between px-4 py-3 border-t border-border">
+            <button
+              type="button"
+              (click)="dailyTablePrev()"
+              [disabled]="dailyTablePage() === 0"
+              class="flex items-center gap-1 text-xs text-muted-foreground hover:text-foreground disabled:opacity-30 disabled:cursor-not-allowed"
+            >
+              <svg lucideChevronLeft class="w-3.5 h-3.5"></svg>
+              Anterior
+            </button>
+            <span class="text-xs text-muted-foreground">
+              {{ dailyTablePage() + 1 }} / {{ dailyTableTotalPages() }}
+            </span>
+            <button
+              type="button"
+              (click)="dailyTableNext()"
+              [disabled]="dailyTablePage() + 1 >= dailyTableTotalPages()"
+              class="flex items-center gap-1 text-xs text-muted-foreground hover:text-foreground disabled:opacity-30 disabled:cursor-not-allowed"
+            >
+              Siguiente
+              <svg lucideChevronRight class="w-3.5 h-3.5"></svg>
+            </button>
+          </div>
+        }
+      }
+    </div>
+  }
+
+  <!-- ==================== TAB: AGREGADOS HORARIOS ==================== -->
+  @if (tab() === 'hourly') {
+    @if (hourlySummaryLoading()) {
+      <p class="text-sm text-muted-foreground mb-6">Cargando sensores…</p>
+    } @else if (hourlySensores().length === 0) {
+      <div class="bg-card border border-border rounded-xl p-6 text-center text-sm text-muted-foreground mb-6">
+        Todavía no hay lecturas horarias para esta parcela
+      </div>
+    } @else {
+      <div class="grid grid-cols-2 sm:grid-cols-4 gap-4 mb-6">
+        @for (s of hourlySensores(); track s.tipoSensor) {
+          <button
+            type="button"
+            (click)="selectSensor(s.tipoSensor)"
+            class="text-left bg-card border rounded-xl p-4 transition-colors"
+            [class]="selectedSensor() === s.tipoSensor
+              ? 'border-primary ring-1 ring-primary'
+              : 'border-border hover:border-primary/50'"
+          >
+            <div class="flex items-center gap-2 text-muted-foreground mb-1">
+              @switch (s.tipoSensor) {
+                @case ('HUMEDAD_SUELO') { <svg lucideDroplet class="w-3.5 h-3.5"></svg> }
+                @case ('TEMPERATURA') { <svg lucideThermometer class="w-3.5 h-3.5"></svg> }
+                @case ('HUMEDAD_AIRE') { <svg lucideGauge class="w-3.5 h-3.5"></svg> }
+                @case ('LLUVIA') { <svg lucideCloudRain class="w-3.5 h-3.5"></svg> }
+              }
+              <p class="text-xs font-medium uppercase tracking-wide">{{ subtipoLabel(s.tipoSensor) }}</p>
+            </div>
+            <p class="text-xl font-semibold text-foreground">
+              {{ s.valorMedio ?? '—' }}<span class="text-sm font-normal text-muted-foreground"> {{ s.unidad }}</span>
+            </p>
+          </button>
+        }
+      </div>
+
+      <div class="bg-card border border-border rounded-xl p-4 mb-6">
+        <p class="text-sm font-medium text-foreground mb-2">
+          {{ selectedSensor() ? subtipoLabel(selectedSensor()!) : 'Selecciona un sensor' }} — últimas {{ 48 }} horas
+        </p>
+        @if (hourlyChartLoading()) {
+          <div class="h-56 flex items-center justify-center text-xs text-muted-foreground">Cargando…</div>
+        } @else if (hourlyChartData().length === 0) {
+          <div class="h-56 flex items-center justify-center text-xs text-muted-foreground">Sin datos históricos</div>
+        } @else {
+          <div class="h-56">
+            <app-sensor-line-chart
+              [dataPoints]="hourlyChartData()"
+              [unidad]="hourlyChartData()[0].unidad"
+            />
+          </div>
+        }
+      </div>
+
+      <div class="bg-card border border-border rounded-xl overflow-hidden">
+        <p class="text-sm font-medium text-foreground px-4 pt-4 pb-2">Últimas lecturas horarias</p>
+        @if (hourlyChartLoading()) {
+          <p class="text-sm text-muted-foreground px-4 pb-4">Cargando…</p>
+        } @else if (hourlyChartData().length === 0) {
+          <p class="text-sm text-muted-foreground px-4 pb-4">Sin lecturas registradas</p>
+        } @else {
+          <div class="overflow-x-auto">
+            <table class="w-full text-sm">
+              <thead>
+                <tr class="border-b border-border text-muted-foreground text-xs uppercase tracking-wide">
+                  <th class="text-left font-medium px-4 py-2">Hora</th>
+                  <th class="text-right font-medium px-4 py-2">Media</th>
+                  <th class="text-right font-medium px-4 py-2">Mínimo</th>
+                  <th class="text-right font-medium px-4 py-2">Máximo</th>
+                  <th class="text-right font-medium px-4 py-2">Lecturas</th>
+                </tr>
+              </thead>
+              <tbody>
+                @for (row of hourlyTablePageItems(); track row.periodStart) {
+                  <tr class="border-b border-border last:border-0">
+                    <td class="px-4 py-2 text-foreground">{{ row.periodStart | date: 'dd/MM HH:mm' }}</td>
+                    <td class="px-4 py-2 text-right text-foreground">{{ row.valorMedio ?? '—' }}</td>
+                    <td class="px-4 py-2 text-right text-foreground">{{ row.valorMinimo ?? '—' }}</td>
+                    <td class="px-4 py-2 text-right text-foreground">{{ row.valorMaximo ?? '—' }}</td>
+                    <td class="px-4 py-2 text-right text-foreground">{{ row.numLecturas ?? 0 }}</td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+          </div>
+
+          @if (hourlyTableTotalPages() > 1) {
+            <div class="flex items-center justify-between px-4 py-3 border-t border-border">
+              <button
+                type="button"
+                (click)="hourlyTablePrev()"
+                [disabled]="hourlyTablePage() === 0"
+                class="flex items-center gap-1 text-xs text-muted-foreground hover:text-foreground disabled:opacity-30 disabled:cursor-not-allowed"
+              >
+                <svg lucideChevronLeft class="w-3.5 h-3.5"></svg>
+                Anterior
+              </button>
+              <span class="text-xs text-muted-foreground">
+                {{ hourlyTablePage() + 1 }} / {{ hourlyTableTotalPages() }}
+              </span>
+              <button
+                type="button"
+                (click)="hourlyTableNext()"
+                [disabled]="hourlyTablePage() + 1 >= hourlyTableTotalPages()"
+                class="flex items-center gap-1 text-xs text-muted-foreground hover:text-foreground disabled:opacity-30 disabled:cursor-not-allowed"
+              >
+                Siguiente
+                <svg lucideChevronRight class="w-3.5 h-3.5"></svg>
+              </button>
+            </div>
+          }
+        }
+      </div>
+    }
+  }
+} @else {
+  <p class="text-sm text-muted-foreground">Parcela no encontrada.</p>
+}
