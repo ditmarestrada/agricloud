@@ -1,0 +1,291 @@
+<div class="mb-6">
+  <h1 class="text-xl font-semibold text-foreground flex items-center gap-2">
+    <svg lucideBell class="w-5 h-5"></svg>
+    Alertas
+  </h1>
+  <p class="text-sm text-muted-foreground mt-1">
+    {{ alertStore.totalElements() }} alertas
+    @if (webSocketService.connected()) {
+      <span class="text-status-ok">· en vivo</span>
+    } @else {
+      <span class="text-status-critical">· sin conexión en tiempo real</span>
+    }
+  </p>
+</div>
+
+<!-- Filtros -->
+<div class="bg-card border border-border rounded-xl p-4 mb-6 flex flex-wrap gap-3">
+  <div class="flex flex-col gap-1">
+    <label class="text-xs font-medium text-muted-foreground">Finca</label>
+    <select
+      class="text-sm border border-border rounded-lg px-3 py-1.5 bg-background text-foreground min-w-[160px]"
+      (change)="onFincaChange($any($event.target).value)"
+    >
+      <option value="">Todas</option>
+      @for (f of fincas(); track f.id) {
+        <option [value]="f.id">{{ f.nombre }}</option>
+      }
+    </select>
+  </div>
+
+  <div class="flex flex-col gap-1">
+    <label class="text-xs font-medium text-muted-foreground">Parcela</label>
+    <select
+      class="text-sm border border-border rounded-lg px-3 py-1.5 bg-background text-foreground min-w-[160px] disabled:opacity-50 disabled:cursor-not-allowed"
+      [disabled]="parcelas().length === 0"
+      (change)="onParcelaChange($any($event.target).value)"
+    >
+      <option value="">Todas</option>
+      @for (p of parcelas(); track p.id) {
+        <option [value]="p.id">{{ p.nombre }}</option>
+      }
+    </select>
+  </div>
+
+  <div class="flex flex-col gap-1">
+    <label class="text-xs font-medium text-muted-foreground">Severidad</label>
+    <select
+      class="text-sm border border-border rounded-lg px-3 py-1.5 bg-background text-foreground min-w-[140px]"
+      (change)="onSeveridadChange($any($event.target).value)"
+    >
+      <option value="">Todas</option>
+      @for (s of severidadOptions; track s) {
+        <option [value]="s">{{ severidadLabels[s] }}</option>
+      }
+    </select>
+  </div>
+
+  <div class="flex flex-col gap-1">
+    <label class="text-xs font-medium text-muted-foreground">Estado</label>
+    <select
+      class="text-sm border border-border rounded-lg px-3 py-1.5 bg-background text-foreground min-w-[140px]"
+      (change)="onEstadoChange($any($event.target).value)"
+    >
+      <option value="">Todos</option>
+      @for (e of estadoOptions; track e) {
+        <option [value]="e">{{ estadoLabels[e] }}</option>
+      }
+    </select>
+  </div>
+</div>
+
+<!-- Tabla -->
+<div class="bg-card border border-border rounded-xl overflow-hidden">
+  @if (alertStore.loading()) {
+    <p class="text-sm text-muted-foreground px-4 py-6 text-center">Cargando alertas…</p>
+  } @else if (alertStore.alerts().length === 0) {
+    <p class="text-sm text-muted-foreground px-4 py-6 text-center">
+      @if (hasFilters()) {
+        No hay alertas con esos filtros
+      } @else {
+        No hay alertas registradas
+      }
+    </p>
+  } @else {
+    <div class="overflow-x-auto">
+      <table class="w-full text-sm">
+        <thead>
+          <tr class="border-b border-border text-muted-foreground text-xs uppercase tracking-wide">
+            <th class="text-left font-medium px-4 py-2">Fecha</th>
+            <th class="text-left font-medium px-4 py-2">Finca</th>
+            <th class="text-left font-medium px-4 py-2">Parcela</th>
+            <th class="text-left font-medium px-4 py-2">Sensor</th>
+            <th class="text-left font-medium px-4 py-2">Severidad</th>
+            <th class="text-left font-medium px-4 py-2">Mensaje</th>
+            <th class="text-left font-medium px-4 py-2">Estado</th>
+            <th class="text-right font-medium px-4 py-2">Acciones</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (a of alertStore.alerts(); track a.id) {
+            <tr
+              class="border-b border-border last:border-0 cursor-pointer hover:bg-secondary/50 transition-colors duration-1000"
+              [class.bg-primary/5]="justArrivedId() === a.id"
+              (click)="openDetail(a)"
+            >
+              <td class="px-4 py-2 text-foreground whitespace-nowrap">
+                {{ a.occurredAt | date: 'dd/MM/yyyy HH:mm' }}
+              </td>
+              <td class="px-4 py-2 text-foreground">{{ fincaNombre(a.fincaId) }}</td>
+              <td class="px-4 py-2 text-foreground">{{ parcelaNombre(a.parcelaId) }}</td>
+              <td class="px-4 py-2 text-foreground">{{ subtipoLabel(a.tipoSensor) }}</td>
+              <td class="px-4 py-2">
+                <span
+                  class="text-xs font-medium px-2 py-0.5 rounded-full"
+                  [class]="severidadClasses(a.severidad)"
+                >
+                  {{ severidadLabels[a.severidad] }}
+                </span>
+              </td>
+              <td class="px-4 py-2 text-foreground max-w-xs truncate">{{ a.mensaje }}</td>
+              <td class="px-4 py-2">
+                <span
+                  class="text-xs font-medium px-2 py-0.5 rounded-full"
+                  [class]="estadoClasses(a.estado)"
+                >
+                  {{ estadoLabels[a.estado] }}
+                </span>
+              </td>
+              <td class="px-4 py-2 text-right whitespace-nowrap">
+                @if (a.estado === 'ACTIVA') {
+                  <button
+                    type="button"
+                    (click)="onResolve(a.id, $event)"
+                    [disabled]="pendingActionId() === a.id"
+                    class="inline-flex items-center gap-1 text-xs text-status-ok hover:underline disabled:opacity-40 mr-3"
+                  >
+                    <svg lucideCheck class="w-3.5 h-3.5"></svg>
+                    Resolver
+                  </button>
+                  <button
+                    type="button"
+                    (click)="onIgnore(a.id, $event)"
+                    [disabled]="pendingActionId() === a.id"
+                    class="inline-flex items-center gap-1 text-xs text-muted-foreground hover:underline disabled:opacity-40"
+                  >
+                    <svg lucideEyeOff class="w-3.5 h-3.5"></svg>
+                    Ignorar
+                  </button>
+                }
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+
+    @if (alertStore.totalPages() > 1) {
+      <div class="flex items-center justify-between px-4 py-3 border-t border-border">
+        <button
+          type="button"
+          (click)="prevPage()"
+          [disabled]="alertStore.page() === 0"
+          class="flex items-center gap-1 text-xs text-muted-foreground hover:text-foreground disabled:opacity-30 disabled:cursor-not-allowed"
+        >
+          <svg lucideChevronLeft class="w-3.5 h-3.5"></svg>
+          Anterior
+        </button>
+        <span class="text-xs text-muted-foreground">
+          {{ alertStore.page() + 1 }} / {{ alertStore.totalPages() }}
+        </span>
+        <button
+          type="button"
+          (click)="nextPage()"
+          [disabled]="alertStore.page() + 1 >= alertStore.totalPages()"
+          class="flex items-center gap-1 text-xs text-muted-foreground hover:text-foreground disabled:opacity-30 disabled:cursor-not-allowed"
+        >
+          Siguiente
+          <svg lucideChevronRight class="w-3.5 h-3.5"></svg>
+        </button>
+      </div>
+    }
+  }
+</div>
+
+<!-- Modal de detalle -->
+@if (detailAlert(); as d) {
+  <div
+    class="fixed inset-0 bg-black/40 flex items-center justify-center z-50 p-4"
+    (click)="closeDetail()"
+  >
+    <div
+      class="bg-card border border-border rounded-xl p-6 max-w-lg w-full max-h-[90vh] overflow-y-auto"
+      (click)="$event.stopPropagation()"
+    >
+      <div class="flex items-start justify-between mb-4">
+        <div>
+          <h2 class="text-lg font-semibold text-foreground">Detalle de alerta</h2>
+          <p class="text-xs text-muted-foreground mt-0.5">{{ d.occurredAt | date: 'dd/MM/yyyy HH:mm:ss' }}</p>
+        </div>
+        <button type="button" (click)="closeDetail()" class="text-muted-foreground hover:text-foreground">
+          <svg lucideX class="w-5 h-5"></svg>
+        </button>
+      </div>
+
+      <div class="flex items-center gap-2 mb-4">
+        <span class="text-xs font-medium px-2 py-0.5 rounded-full" [class]="severidadClasses(d.severidad)">
+          {{ severidadLabels[d.severidad] }}
+        </span>
+        <span class="text-xs font-medium px-2 py-0.5 rounded-full" [class]="estadoClasses(d.estado)">
+          {{ estadoLabels[d.estado] }}
+        </span>
+      </div>
+
+      <p class="text-sm text-foreground mb-4">{{ d.mensaje }}</p>
+
+      <dl class="grid grid-cols-2 gap-3 text-sm mb-4">
+        <div>
+          <dt class="text-xs text-muted-foreground">Finca</dt>
+          <dd class="text-foreground">{{ fincaNombre(d.fincaId) }}</dd>
+        </div>
+        <div>
+          <dt class="text-xs text-muted-foreground">Parcela</dt>
+          <dd class="text-foreground">{{ parcelaNombre(d.parcelaId) }}</dd>
+        </div>
+        <div>
+          <dt class="text-xs text-muted-foreground">Sensor</dt>
+          <dd class="text-foreground">{{ subtipoLabel(d.tipoSensor) }}</dd>
+        </div>
+        @if (d.valorMedido !== undefined) {
+          <div>
+            <dt class="text-xs text-muted-foreground">Valor medido</dt>
+            <dd class="text-foreground">{{ d.valorMedido | number: '1.0-2' }} {{ d.unidad }}</dd>
+          </div>
+        }
+        @if (d.confianza !== undefined) {
+          <div>
+            <dt class="text-xs text-muted-foreground">Confianza</dt>
+            <dd class="text-foreground">{{ d.confianza | number: '1.0-2' }}</dd>
+          </div>
+        }
+        @if (d.duracionMinutos !== undefined) {
+          <div>
+            <dt class="text-xs text-muted-foreground">Duración</dt>
+            <dd class="text-foreground">{{ d.duracionMinutos }} min</dd>
+          </div>
+        }
+        @if (d.accionTomada) {
+          <div>
+            <dt class="text-xs text-muted-foreground">Acción tomada</dt>
+            <dd class="text-foreground">{{ d.accionTomada }}</dd>
+          </div>
+        }
+        @if (d.decision) {
+          <div>
+            <dt class="text-xs text-muted-foreground">Decisión</dt>
+            <dd class="text-foreground">{{ d.decision }}</dd>
+          </div>
+        }
+        @if (d.resolvedAt) {
+          <div>
+            <dt class="text-xs text-muted-foreground">Resuelta el</dt>
+            <dd class="text-foreground">{{ d.resolvedAt | date: 'dd/MM/yyyy HH:mm' }}</dd>
+          </div>
+        }
+      </dl>
+
+      @if (d.estado === 'ACTIVA') {
+        <div class="flex gap-2 pt-2 border-t border-border">
+          <button
+            type="button"
+            (click)="onResolve(d.id, $event)"
+            [disabled]="pendingActionId() === d.id"
+            class="flex items-center gap-1.5 text-sm bg-status-ok/10 text-status-ok px-3 py-1.5 rounded-lg hover:bg-status-ok/20 disabled:opacity-40"
+          >
+            <svg lucideCheck class="w-4 h-4"></svg>
+            Resolver
+          </button>
+          <button
+            type="button"
+            (click)="onIgnore(d.id, $event)"
+            [disabled]="pendingActionId() === d.id"
+            class="flex items-center gap-1.5 text-sm bg-muted text-muted-foreground px-3 py-1.5 rounded-lg hover:bg-secondary disabled:opacity-40"
+          >
+            <svg lucideEyeOff class="w-4 h-4"></svg>
+            Ignorar
+          </button>
+        </div>
+      }
+    </div>
+  </div>
+}

@@ -31,4 +31,16 @@ export class AlertService {
     }
     return this.http.get<SpringPage<AlertResponse>>(this.baseUrl, { params });
   }
+
+  getById(id: string): Observable<AlertResponse> {
+    return this.http.get<AlertResponse>(`${this.baseUrl}/${id}`);
+  }
+
+  resolve(id: string): Observable<AlertResponse> {
+    return this.http.put<AlertResponse>(`${this.baseUrl}/${id}/resolve`, {});
+  }
+
+  ignore(id: string): Observable<AlertResponse> {
+    return this.http.put<AlertResponse>(`${this.baseUrl}/${id}/ignore`, {});
+  }
 }
