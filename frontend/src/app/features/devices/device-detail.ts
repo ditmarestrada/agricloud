@@ -1,4 +1,5 @@
 import { Component, OnInit, computed, effect, inject, signal } from '@angular/core';
+import { toSignal } from '@angular/core/rxjs-interop';
 import { DecimalPipe } from '@angular/common';
 import { ReactiveFormsModule, FormBuilder } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
@@ -30,15 +31,23 @@ export class DeviceDetail implements OnInit {
   private readonly toastService = inject(ToastService);
   readonly deviceStore = inject(DeviceStore);
 
-  readonly deviceId = signal<string>('');
+  // Angular reutiliza esta misma instancia de componente al navegar entre
+  // /devices/A y /devices/B (misma ruta, solo cambia el parámetro), así que
+  // ngOnInit NO se vuelve a ejecutar. Por eso deviceId y el origen se derivan
+  // reactivamente de paramMap/queryParamMap en vez de leerse una sola vez.
+  private readonly paramMap = toSignal(this.route.paramMap);
+  private readonly queryParamMap = toSignal(this.route.queryParamMap);
+
+  readonly deviceId = computed(() => this.paramMap()?.get('deviceId') ?? '');
+
   readonly deleting = signal(false);
   readonly savingUmbrales = signal(false);
   readonly changingEstado = signal(false);
 
   /** De dónde venimos (Dispositivos o el detalle de una parcela), para que "volver" no sea siempre fijo */
-  private readonly returnFrom = signal<string | null>(null);
-  private readonly returnFincaId = signal<string | null>(null);
-  private readonly returnParcelaId = signal<string | null>(null);
+  private readonly returnFrom = computed(() => this.queryParamMap()?.get('from') ?? null);
+  private readonly returnFincaId = computed(() => this.queryParamMap()?.get('fincaId') ?? null);
+  private readonly returnParcelaId = computed(() => this.queryParamMap()?.get('parcelaId') ?? null);
 
   readonly backLink = computed(() => {
     if (this.returnFrom() === 'parcel' && this.returnFincaId() && this.returnParcelaId()) {
@@ -95,14 +104,6 @@ export class DeviceDetail implements OnInit {
   }
 
   async ngOnInit(): Promise<void> {
-    const id = this.route.snapshot.paramMap.get('deviceId')!;
-    this.deviceId.set(id);
-
-    const qp = this.route.snapshot.queryParamMap;
-    this.returnFrom.set(qp.get('from'));
-    this.returnFincaId.set(qp.get('fincaId'));
-    this.returnParcelaId.set(qp.get('parcelaId'));
-
     if (this.deviceStore.dispositivos().length === 0) {
       await this.deviceStore.loadAll();
     }

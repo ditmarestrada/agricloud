@@ -1,4 +1,4 @@
-<div class="max-w-3xl">
+<div class="w-full">
   <div class="flex items-center gap-3 mb-6">
     <a [routerLink]="backLink()" class="text-sm text-muted-foreground hover:text-foreground">
       {{ deviceId() ? '← Dispositivo' : '← Parcela' }}
@@ -24,7 +24,7 @@
     </div>
 
     @if (!deviceId()) {
-      <div class="grid grid-cols-2 gap-4">
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
         <div>
           <label for="tipo" class="block text-sm font-medium text-foreground mb-1">Tipo</label>
           <select
@@ -74,7 +74,7 @@
     <div>
       <label class="block text-sm font-medium text-foreground mb-1">Ubicación en la parcela (opcional)</label>
       <p class="text-xs text-muted-foreground mb-2">Haz click en el mapa para colocar el dispositivo, o arrastra el marcador</p>
-      <div class="h-64 w-full border border-input rounded-lg overflow-hidden">
+      <div class="h-64 sm:h-80 w-full border border-input rounded-lg overflow-hidden">
         <app-map-point-editor
           [point]="coordenadas()"
           [referencePolygon]="parcelaPoligono()"
@@ -90,7 +90,7 @@
         <p class="text-xs text-muted-foreground mb-2">
           Si dejas esto vacío, el dispositivo queda "Registrado" — podrás configurar el umbral y activarlo después desde su detalle
         </p>
-        <div class="grid grid-cols-2 gap-4">
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
           <input
             type="number"
             step="any"
