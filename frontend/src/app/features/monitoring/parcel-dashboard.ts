@@ -1,5 +1,5 @@
 import { Component, OnInit, computed, inject, signal } from '@angular/core';
-import { DatePipe } from '@angular/common';
+import { DatePipe, DecimalPipe } from '@angular/common';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { firstValueFrom } from 'rxjs';
 import {
@@ -10,6 +10,8 @@ import {
   LucideThermometer,
   LucideCloudRain,
   LucideGauge,
+  LucideTriangleAlert,
+  LucideZap,
 } from '@lucide/angular';
 import { SensorLineChart } from '../../shared/ui/sensor-line-chart';
 import { TelemetryService } from '../../core/telemetry/telemetry.service';
@@ -34,6 +36,7 @@ const HOURLY_TABLE_SIZE = 10;
   imports: [
     RouterLink,
     DatePipe,
+    DecimalPipe,
     SensorLineChart,
     LucideArrowLeft,
     LucideChevronLeft,
@@ -42,6 +45,8 @@ const HOURLY_TABLE_SIZE = 10;
     LucideThermometer,
     LucideCloudRain,
     LucideGauge,
+    LucideTriangleAlert,
+    LucideZap,
   ],
   templateUrl: './parcel-dashboard.html',
 })

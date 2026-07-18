@@ -49,38 +49,56 @@
     } @else if (latestDaily(); as d) {
       <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-4 mb-6">
         <div class="bg-card border border-border rounded-xl p-4">
-          <p class="text-xs font-medium text-muted-foreground uppercase tracking-wide">Humedad media</p>
-          <p class="text-xl font-semibold text-foreground mt-1">
-            {{ d.humedadMedia ?? '—' }}<span class="text-sm font-normal text-muted-foreground"> %</span>
+          <div class="flex items-center gap-1.5 text-muted-foreground mb-1">
+            <svg lucideDroplet class="w-3.5 h-3.5"></svg>
+            <p class="text-xs font-medium uppercase tracking-wide">Humedad media</p>
+          </div>
+          <p class="text-xl font-semibold text-foreground">
+            {{ (d.humedadMedia | number: '1.0-2') ?? '—' }}<span class="text-sm font-normal text-muted-foreground"> %</span>
           </p>
         </div>
         <div class="bg-card border border-border rounded-xl p-4">
-          <p class="text-xs font-medium text-muted-foreground uppercase tracking-wide">Temperatura media</p>
-          <p class="text-xl font-semibold text-foreground mt-1">
-            {{ d.temperaturaMedia ?? '—' }}<span class="text-sm font-normal text-muted-foreground"> °C</span>
+          <div class="flex items-center gap-1.5 text-muted-foreground mb-1">
+            <svg lucideThermometer class="w-3.5 h-3.5"></svg>
+            <p class="text-xs font-medium uppercase tracking-wide">Temperatura media</p>
+          </div>
+          <p class="text-xl font-semibold text-foreground">
+            {{ (d.temperaturaMedia | number: '1.0-2') ?? '—' }}<span class="text-sm font-normal text-muted-foreground"> °C</span>
           </p>
         </div>
         <div class="bg-card border border-border rounded-xl p-4">
-          <p class="text-xs font-medium text-muted-foreground uppercase tracking-wide">Lecturas</p>
-          <p class="text-xl font-semibold text-foreground mt-1">{{ d.lecturasRecibidas ?? 0 }}</p>
+          <div class="flex items-center gap-1.5 text-muted-foreground mb-1">
+            <svg lucideGauge class="w-3.5 h-3.5"></svg>
+            <p class="text-xs font-medium uppercase tracking-wide">Lecturas</p>
+          </div>
+          <p class="text-xl font-semibold text-foreground">{{ d.lecturasRecibidas ?? 0 }}</p>
         </div>
         <div class="bg-card border border-border rounded-xl p-4">
-          <p class="text-xs font-medium text-muted-foreground uppercase tracking-wide">Alertas críticas</p>
+          <div class="flex items-center gap-1.5 text-muted-foreground mb-1">
+            <svg lucideTriangleAlert class="w-3.5 h-3.5"></svg>
+            <p class="text-xs font-medium uppercase tracking-wide">Alertas críticas</p>
+          </div>
           <p
-            class="text-xl font-semibold mt-1"
+            class="text-xl font-semibold"
             [class]="(d.alertasCriticas ?? 0) > 0 ? 'text-status-critical' : 'text-foreground'"
           >
             {{ d.alertasCriticas ?? 0 }}
           </p>
         </div>
         <div class="bg-card border border-border rounded-xl p-4">
-          <p class="text-xs font-medium text-muted-foreground uppercase tracking-wide">Riegos normales</p>
-          <p class="text-xl font-semibold text-foreground mt-1">{{ d.riegosNormales ?? 0 }}</p>
+          <div class="flex items-center gap-1.5 text-muted-foreground mb-1">
+            <svg lucideCloudRain class="w-3.5 h-3.5"></svg>
+            <p class="text-xs font-medium uppercase tracking-wide">Riegos normales</p>
+          </div>
+          <p class="text-xl font-semibold text-foreground">{{ d.riegosNormales ?? 0 }}</p>
         </div>
         <div class="bg-card border border-border rounded-xl p-4">
-          <p class="text-xs font-medium text-muted-foreground uppercase tracking-wide">Riegos urgentes</p>
+          <div class="flex items-center gap-1.5 text-muted-foreground mb-1">
+            <svg lucideZap class="w-3.5 h-3.5"></svg>
+            <p class="text-xs font-medium uppercase tracking-wide">Riegos urgentes</p>
+          </div>
           <p
-            class="text-xl font-semibold mt-1"
+            class="text-xl font-semibold"
             [class]="(d.riegosUrgentes ?? 0) > 0 ? 'text-status-warning' : 'text-foreground'"
           >
             {{ d.riegosUrgentes ?? 0 }}
@@ -147,8 +165,8 @@
               @for (row of dailyTable(); track row.id) {
                 <tr class="border-b border-border last:border-0">
                   <td class="px-4 py-2 text-foreground">{{ row.dayStart | date: 'dd/MM/yyyy' }}</td>
-                  <td class="px-4 py-2 text-right text-foreground">{{ row.humedadMedia ?? '—' }}</td>
-                  <td class="px-4 py-2 text-right text-foreground">{{ row.temperaturaMedia ?? '—' }}</td>
+                  <td class="px-4 py-2 text-right text-foreground">{{ (row.humedadMedia | number: '1.0-2') ?? '—' }}</td>
+                  <td class="px-4 py-2 text-right text-foreground">{{ (row.temperaturaMedia | number: '1.0-2') ?? '—' }}</td>
                   <td class="px-4 py-2 text-right text-foreground">{{ row.lecturasRecibidas ?? 0 }}</td>
                   <td class="px-4 py-2 text-right text-foreground">{{ row.alertasCriticas ?? 0 }}</td>
                   <td class="px-4 py-2 text-right text-foreground">{{ row.riegosNormales ?? 0 }}</td>
@@ -217,7 +235,7 @@
               <p class="text-xs font-medium uppercase tracking-wide">{{ subtipoLabel(s.tipoSensor) }}</p>
             </div>
             <p class="text-xl font-semibold text-foreground">
-              {{ s.valorMedio ?? '—' }}<span class="text-sm font-normal text-muted-foreground"> {{ s.unidad }}</span>
+              {{ (s.valorMedio | number: '1.0-2') ?? '—' }}<span class="text-sm font-normal text-muted-foreground"> {{ s.unidad }}</span>
             </p>
           </button>
         }
@@ -228,14 +246,15 @@
           {{ selectedSensor() ? subtipoLabel(selectedSensor()!) : 'Selecciona un sensor' }} — últimas {{ 48 }} horas
         </p>
         @if (hourlyChartLoading()) {
-          <div class="h-56 flex items-center justify-center text-xs text-muted-foreground">Cargando…</div>
+          <div class="h-80 flex items-center justify-center text-xs text-muted-foreground">Cargando…</div>
         } @else if (hourlyChartData().length === 0) {
-          <div class="h-56 flex items-center justify-center text-xs text-muted-foreground">Sin datos históricos</div>
+          <div class="h-80 flex items-center justify-center text-xs text-muted-foreground">Sin datos históricos</div>
         } @else {
-          <div class="h-56">
+          <div class="h-80">
             <app-sensor-line-chart
               [dataPoints]="hourlyChartData()"
               [unidad]="hourlyChartData()[0].unidad"
+              [showMinMax]="true"
             />
           </div>
         }
@@ -263,9 +282,9 @@
                 @for (row of hourlyTablePageItems(); track row.periodStart) {
                   <tr class="border-b border-border last:border-0">
                     <td class="px-4 py-2 text-foreground">{{ row.periodStart | date: 'dd/MM HH:mm' }}</td>
-                    <td class="px-4 py-2 text-right text-foreground">{{ row.valorMedio ?? '—' }}</td>
-                    <td class="px-4 py-2 text-right text-foreground">{{ row.valorMinimo ?? '—' }}</td>
-                    <td class="px-4 py-2 text-right text-foreground">{{ row.valorMaximo ?? '—' }}</td>
+                    <td class="px-4 py-2 text-right text-foreground">{{ (row.valorMedio | number: '1.0-2') ?? '—' }}</td>
+                    <td class="px-4 py-2 text-right text-foreground">{{ (row.valorMinimo | number: '1.0-2') ?? '—' }}</td>
+                    <td class="px-4 py-2 text-right text-foreground">{{ (row.valorMaximo | number: '1.0-2') ?? '—' }}</td>
                     <td class="px-4 py-2 text-right text-foreground">{{ row.numLecturas ?? 0 }}</td>
                   </tr>
                 }
