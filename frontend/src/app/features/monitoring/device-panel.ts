@@ -1,5 +1,5 @@
 import { Component, effect, inject, input, output, signal } from '@angular/core';
-import { DatePipe } from '@angular/common';
+import { DatePipe, DecimalPipe } from '@angular/common';
 import { RouterLink } from '@angular/router';
 import { firstValueFrom } from 'rxjs';
 import { LucideX, LucideChevronLeft, LucideChevronRight } from '@lucide/angular';
@@ -15,7 +15,7 @@ const ALERTAS_POR_PAGINA = 10;
 
 @Component({
   selector: 'app-device-panel',
-  imports: [RouterLink, LucideX, LucideChevronLeft, LucideChevronRight, SensorLineChart, DatePipe],
+  imports: [RouterLink, LucideX, LucideChevronLeft, LucideChevronRight, SensorLineChart, DatePipe, DecimalPipe],
   templateUrl: './device-panel.html',
 })
 export class DevicePanel {

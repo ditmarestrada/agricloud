@@ -90,7 +90,7 @@
                 }
               </div>
               @if (a.valorMedido != null) {
-                <p class="text-muted-foreground">{{ a.valorMedido }} {{ a.unidad }}</p>
+                <p class="text-muted-foreground">{{ a.valorMedido | number: '1.0-2'}} {{ a.unidad }}</p>
               }
               @if (a.accionTomada) {
                 <p class="text-muted-foreground">{{ a.accionTomada }}</p>

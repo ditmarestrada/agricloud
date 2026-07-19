@@ -61,8 +61,10 @@ export class ParcelDetail implements OnInit {
       })),
   );
 
-  onMarkerClick(deviceId: string): void {        
-    this.router.navigate(['/devices', deviceId], { queryParams: { from: 'parcel', fincaId: this.fincaId(), parcelaId: this.parcelaId() } });
+  onMarkerClick(deviceId: string): void {
+    this.router.navigate(['/devices', deviceId], {
+      queryParams: { from: 'parcel', fincaId: this.fincaId(), parcelaId: this.parcelaId() },
+    });
   }
 
   async ngOnInit(): Promise<void> {

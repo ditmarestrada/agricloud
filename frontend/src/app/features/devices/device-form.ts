@@ -39,6 +39,11 @@ export class DeviceForm implements OnInit {
   readonly error = signal<string | null>(null);
   readonly coordenadas = signal<GeoJsonPoint | undefined>(undefined);
 
+  /** Umbral actual del dispositivo (modo edición) — se reenvía tal cual en el PUT
+   *  para no perderlo, ya que este formulario no lo edita (eso es en device-detail) */
+  private readonly umbralMinimoActual = signal<number | undefined>(undefined);
+  private readonly umbralMaximoActual = signal<number | undefined>(undefined);
+
   /** Solo aplica en modo edición: de dónde venía device-detail, para devolverle el mismo origen */
   private readonly returnFrom = signal<string | null>(null);
   private readonly returnFincaId = signal<string | null>(null);
@@ -100,6 +105,8 @@ export class DeviceForm implements OnInit {
       this.parcelaId.set(d.parcelaId);
       this.form.patchValue({ nombre: d.nombre, descripcion: d.descripcion ?? '' });
       this.coordenadas.set(d.coordenadas);
+      this.umbralMinimoActual.set(d.umbralMinimo);
+      this.umbralMaximoActual.set(d.umbralMaximo);
 
       if (this.parcelStore.parcelas().length === 0) {
         await this.parcelStore.loadByFinca(d.fincaId);
@@ -145,6 +152,8 @@ export class DeviceForm implements OnInit {
           nombre: value.nombre,
           descripcion: value.descripcion || undefined,
           coordenadas: this.coordenadas(),
+          umbralMinimo: this.umbralMinimoActual(),
+          umbralMaximo: this.umbralMaximoActual(),
         });
         this.toastService.success('Dispositivo actualizado');
         this.router.navigate(['/devices', id], { queryParams: this.editReturnQueryParams() });
