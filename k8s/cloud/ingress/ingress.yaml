@@ -10,7 +10,7 @@ metadata:
 spec:
   ingressClassName: traefik
   rules:
-    - host: agricloud.local   # añadir a /etc/hosts apuntando a 127.0.0.1 (o IP de Rancher Desktop)
+    - host: cultivo.io.local   # añadir a /etc/hosts apuntando a 127.0.0.1 (o IP de Rancher Desktop)
       http:
         paths:
           - path: /api

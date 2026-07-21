@@ -1,5 +1,5 @@
 export const environment = {
   production: true,
-  apiUrl: '/api',
-  alertWsUrl: '/ws',
+  apiUrl: 'http://cultivo.io.local/api',
+  alertWsUrl: 'http://cultivo.io.local',
 };
