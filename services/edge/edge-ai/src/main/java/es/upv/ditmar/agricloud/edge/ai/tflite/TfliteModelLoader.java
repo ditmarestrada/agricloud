@@ -1,5 +1,8 @@
 package es.upv.ditmar.agricloud.edge.ai.tflite;
 
+import ai.onnxruntime.OrtEnvironment;
+import ai.onnxruntime.OrtException;
+import ai.onnxruntime.OrtSession;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
@@ -14,6 +17,8 @@ public class TfliteModelLoader {
     private String modelPath;
 
     private boolean modelDisponible = false;
+    private final OrtEnvironment env = OrtEnvironment.getEnvironment();
+    private OrtSession session;
 
     public boolean isModelDisponible() {
         return modelDisponible;
@@ -27,19 +32,43 @@ public class TfliteModelLoader {
         this.modelPath = modelPath;
     }
 
-    /**
-     * Verifica si el archivo del modelo existe en disco.
-     * En Fase 4 aquí se inicializaría el Interpreter de TFLite.
-     */
+    public OrtSession getSession() {
+        return session;
+    }
+
     public boolean load() {
         File modelFile = new File(modelPath);
-        if (modelFile.exists() && modelFile.canRead()) {
-            modelDisponible = true;
-            log.info("Modelo TFLite encontrado en {}", modelPath);
-        } else {
+
+        if (!modelFile.exists() || !modelFile.canRead()) {
             modelDisponible = false;
-            log.warn("Modelo TFLite no encontrado en {} — usando fallback heurístico", modelPath);
+            cerrarSessionSiExiste();
+            log.warn("Modelo ONNX no encontrado en {} — usando fallback heurístico", modelPath);
+            return false;
         }
-        return modelDisponible;
+
+        try {
+            cerrarSessionSiExiste();
+            session = env.createSession(modelPath, new OrtSession.SessionOptions());
+            modelDisponible = true;
+            log.info("Modelo ONNX cargado correctamente desde {}", modelPath);
+            return true;
+        } catch (OrtException e) {
+            modelDisponible = false;
+            session = null;
+            log.error("Error cargando modelo ONNX en {} — usando fallback heurístico: {}",
+                    modelPath, e.getMessage());
+            return false;
+        }
+    }
+
+    private void cerrarSessionSiExiste() {
+        if (session != null) {
+            try {
+                session.close();
+            } catch (OrtException e) {
+                log.warn("Error cerrando sesión ONNX previa: {}", e.getMessage());
+            }
+            session = null;
+        }
     }
 }

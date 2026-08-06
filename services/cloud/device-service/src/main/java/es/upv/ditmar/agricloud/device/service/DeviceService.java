@@ -110,6 +110,14 @@ public class DeviceService {
         dispositivo.setCoordenadas(geoJsonConverter.toPoint(request.getCoordenadas()));
 
         if (esSensor(dispositivo.getTipo())) {
+            if (request.getUmbralMinimo() == null || request.getUmbralMaximo() == null) {
+                throw new IllegalArgumentException(
+                        "Los umbrales son obligatorios al editar un dispositivo de tipo sensor");
+            }
+            if (request.getUmbralMinimo() >= request.getUmbralMaximo()) {
+                throw new IllegalArgumentException(
+                        "umbralMinimo debe ser menor que umbralMaximo");
+            }
             dispositivo.setUmbralMinimo(request.getUmbralMinimo());
             dispositivo.setUmbralMaximo(request.getUmbralMaximo());
         }

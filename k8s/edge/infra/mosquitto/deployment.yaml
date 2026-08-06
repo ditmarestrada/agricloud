@@ -14,6 +14,19 @@ spec:
       labels:
         app: mosquitto
     spec:
+      initContainers:
+        - name: generate-passwd
+          image: eclipse-mosquitto:2.0
+          command:
+            - sh
+            - -c
+            - "mosquitto_passwd -b -c /mosquitto/passwd/passwordfile $MOSQUITTO_USER $MOSQUITTO_PASSWORD"
+          envFrom:
+            - secretRef:
+                name: mosquitto-secret
+          volumeMounts:
+            - name: passwd-volume
+              mountPath: /mosquitto/passwd
       containers:
         - name: mosquitto
           image: eclipse-mosquitto:2.0
@@ -22,7 +35,11 @@ spec:
           volumeMounts:
             - name: mosquitto-config
               mountPath: /mosquitto/config
+            - name: passwd-volume
+              mountPath: /mosquitto/passwd
       volumes:
         - name: mosquitto-config
           configMap:
             name: mosquitto-config
+        - name: passwd-volume
+          emptyDir: {}

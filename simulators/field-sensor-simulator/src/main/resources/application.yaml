@@ -6,8 +6,8 @@ mqtt:
   broker:
     url: ${MQTT_BROKER_URL:tcp://localhost:1883}
     client-id: field-sensor-simulator-${TENANT_ID:tenant-demo-01}-${FINCA_ID:finca-01}-${PARCELA_ID:parcela-01}-${DEVICE_ID:SENSOR-01}
-    username: ${MQTT_USERNAME:}
-    password: ${MQTT_PASSWORD:}
+    username: ${MQTT_LOCAL_USERNAME:}
+    password: ${MQTT_LOCAL_PASSWORD:}
 
 simulator:
   tenant-id: ${TENANT_ID:tenant-demo-01}

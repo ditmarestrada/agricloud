@@ -23,10 +23,10 @@ mqtt:
   broker:
     url: ${MQTT_BROKER_URL:tcp://localhost:1883}
     client-id: edge-ai-${random.uuid}
-    username: ${MQTT_USERNAME:}
-    password: ${MQTT_PASSWORD:}
+    username: ${MQTT_LOCAL_USERNAME:}
+    password: ${MQTT_LOCAL_PASSWORD:}
   topics:  
-    internal-input: edge/internal/#
+    internal-input: edge/internal/+/+/+/reading/new
     actuator-command: field/{tenantId}/{fincaId}/{parcelaId}/actuator/{deviceId}/command
     alert-output: edge/internal/{tenantId}/{parcelaId}/alert/critical
 

@@ -8,7 +8,7 @@ COPY src ./src
 RUN ./mvnw package -DskipTests -q
 
 # Stage 2 — Runtime
-FROM eclipse-temurin:21-jre-alpine
+FROM eclipse-temurin:21-jre-jammy
 WORKDIR /app
 COPY --from=builder /app/target/*.jar app.jar
 EXPOSE 9082

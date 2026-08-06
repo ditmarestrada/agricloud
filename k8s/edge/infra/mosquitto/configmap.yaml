@@ -6,5 +6,5 @@ metadata:
 data:
   mosquitto.conf: |
     listener 1883
-    allow_anonymous true
-    # Ajustar autenticación en producción
+    allow_anonymous false
+    password_file /mosquitto/passwd/passwordfile
