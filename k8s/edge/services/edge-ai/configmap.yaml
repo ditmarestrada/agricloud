@@ -9,5 +9,5 @@ data:
   DB_PORT: "5433"
   DB_NAME: "agricloud_edge"
   MQTT_BROKER_URL: "tcp://mosquitto.agricloud-edge-infra.svc.cluster.local:1883"
-  TFLITE_MODEL_PATH: "/models/irrigation-v1.tflite"
+  ONNX_MODEL_PATH: "/models/irrigation-v1.onnx"
   INFERENCE_THRESHOLD: "0.7"

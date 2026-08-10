@@ -27,7 +27,7 @@ public class OtaDownloader {
     private String modelsPath;
 
     /**
-     * Descarga el modelo .tflite, verifica el checksum SHA-256
+     * Descarga el modelo .onnx, verifica el checksum SHA-256
      * y lo guarda en disco.
      *
      * @return ruta local del archivo descargado, o null si falla
@@ -59,7 +59,7 @@ public class OtaDownloader {
             // Guardar en disco
             Path dir = Paths.get(modelsPath);
             Files.createDirectories(dir);
-            String fileName = "irrigation-" + version + ".tflite";
+            String fileName = "irrigation-" + version + ".onnx";
             Path filePath = dir.resolve(fileName);
 
             try (FileOutputStream fos = new FileOutputStream(filePath.toFile())) {

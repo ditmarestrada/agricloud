@@ -26,8 +26,8 @@ public class AiModelService {
 
     @Transactional
     public AiModelResponse upload(String tenantId, MultipartFile file, AiModelUploadRequest request) {
-        if (!storageService.isTfliteFile(file)) {
-            throw new IllegalArgumentException("El archivo debe ser .tflite");
+        if (!storageService.isOnnxFile(file)) {
+            throw new IllegalArgumentException("El archivo debe ser .onnx");
         }
         if (aiModelRepository.existsByTenantIdAndVersion(tenantId, request.getVersion())) {
             throw new IllegalStateException("Ya existe un modelo con la versión: " + request.getVersion());

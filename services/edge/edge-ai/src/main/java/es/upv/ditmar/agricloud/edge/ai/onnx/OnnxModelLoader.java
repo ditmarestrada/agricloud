@@ -1,4 +1,4 @@
-package es.upv.ditmar.agricloud.edge.ai.tflite;
+package es.upv.ditmar.agricloud.edge.ai.onnx;
 
 import ai.onnxruntime.OrtEnvironment;
 import ai.onnxruntime.OrtException;
@@ -11,9 +11,9 @@ import java.io.File;
 
 @Slf4j
 @Component
-public class TfliteModelLoader {
+public class OnnxModelLoader {
 
-    @Value("${tflite.model-path}")
+    @Value("${onnx.model-path}")
     private String modelPath;
 
     private boolean modelDisponible = false;

@@ -9,7 +9,7 @@ import es.upv.ditmar.agricloud.edge.ai.repository.DailySummaryRepository;
 import es.upv.ditmar.agricloud.edge.ai.repository.EdgeAlertRepository;
 import es.upv.ditmar.agricloud.edge.ai.repository.HourlyAggregateRepository;
 import es.upv.ditmar.agricloud.edge.ai.scheduler.DailySummaryScheduler;
-import es.upv.ditmar.agricloud.edge.ai.tflite.ModelManagementService;
+import es.upv.ditmar.agricloud.edge.ai.onnx.ModelManagementService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;

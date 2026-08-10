@@ -25,7 +25,7 @@ public class ModelStorageService {
         Path tenantDir = Paths.get(storagePath, tenantId);
         Files.createDirectories(tenantDir);
 
-        String filename = version + ".tflite";
+        String filename = version + ".onnx";
         Path destination = tenantDir.resolve(filename);
 
         Files.copy(file.getInputStream(), destination, StandardCopyOption.REPLACE_EXISTING);
@@ -59,9 +59,9 @@ public class ModelStorageService {
         Files.deleteIfExists(Paths.get(filePath));
         log.info("Modelo eliminado: {}", filePath);
     }
-
-    public boolean isTfliteFile(MultipartFile file) {
+    
+    public boolean isOnnxFile(MultipartFile file) {
         String filename = file.getOriginalFilename();
-        return filename != null && filename.endsWith(".tflite");
+        return filename != null && filename.toLowerCase().endsWith(".onnx");
     }
 }

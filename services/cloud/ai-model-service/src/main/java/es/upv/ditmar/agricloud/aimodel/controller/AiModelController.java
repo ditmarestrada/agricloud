@@ -64,7 +64,7 @@ public class AiModelController {
 
         return ResponseEntity.ok()
                 .contentType(MediaType.APPLICATION_OCTET_STREAM)
-                .header(HttpHeaders.CONTENT_DISPOSITION, "attachment; filename=\"model-" + id + ".tflite\"")
+                .header(HttpHeaders.CONTENT_DISPOSITION, "attachment; filename=\"model-" + id + ".onnx\"")
                 .body(fileBytes);
     }
 

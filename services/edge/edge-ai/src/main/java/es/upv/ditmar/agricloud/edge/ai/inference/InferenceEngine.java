@@ -6,8 +6,8 @@ import ai.onnxruntime.OrtException;
 import ai.onnxruntime.OrtSession;
 import es.upv.ditmar.agricloud.edge.ai.model.DecisionRiego;
 import es.upv.ditmar.agricloud.edge.ai.model.TipoSensor;
-import es.upv.ditmar.agricloud.edge.ai.tflite.ModelManagementService;
-import es.upv.ditmar.agricloud.edge.ai.tflite.TfliteModelLoader;
+import es.upv.ditmar.agricloud.edge.ai.onnx.ModelManagementService;
+import es.upv.ditmar.agricloud.edge.ai.onnx.OnnxModelLoader;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
@@ -26,10 +26,10 @@ public class InferenceEngine {
     private static final String OUTPUT_NAME = "output_0";
 
     private final ModelManagementService modelManagementService;
-    private final TfliteModelLoader tfliteModelLoader;
+    private final OnnxModelLoader onnxModelLoader;
     private final OrtEnvironment env = OrtEnvironment.getEnvironment();
 
-    @Value("${tflite.inference-threshold:0.7}")
+    @Value("${onnx.inference-threshold:0.7}")
     private double inferenceThreshold;
 
     private static final double HUMEDAD_CRITICO = 20.0;
@@ -43,10 +43,11 @@ public class InferenceEngine {
         modelManagementService.incrementInferenceCount();
 
         if (modelManagementService.isFallbackActivo()) {
+            log.warn("fallbackActivo=true");
             return fallback(valor, tipoSensor);
         }
 
-        OrtSession session = tfliteModelLoader.getSession();
+        OrtSession session = onnxModelLoader.getSession();
         if (session == null) {
             log.warn("fallbackActivo=false pero session es null — usando fallback por seguridad");
             return fallback(valor, tipoSensor);
@@ -76,6 +77,8 @@ public class InferenceEngine {
             }
 
             DecisionRiego decision = DecisionRiego.values()[maxIdx];
+            log.info("Inferencia ONNX — tipoSensor={} valor={} decision={} confianza={}",
+                    tipoSensor, valor, decision, confianza);
             return new IrrigationResult(decision, confianza, estimarDuracion(decision));
 
         } catch (OrtException e) {

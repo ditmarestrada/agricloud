@@ -1,4 +1,4 @@
-package es.upv.ditmar.agricloud.edge.ai.tflite;
+package es.upv.ditmar.agricloud.edge.ai.onnx;
 
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -14,9 +14,9 @@ import java.util.concurrent.atomic.AtomicLong;
 @RequiredArgsConstructor
 public class ModelManagementService {
 
-    private final TfliteModelLoader modelLoader;
+    private final OnnxModelLoader modelLoader;
 
-    @Value("${tflite.model-path}")
+    @Value("${onnx.model-path}")
     private String modelPath;
 
     private String version = "v1.0.0";

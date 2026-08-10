@@ -30,8 +30,8 @@ mqtt:
     actuator-command: field/{tenantId}/{fincaId}/{parcelaId}/actuator/{deviceId}/command
     alert-output: edge/internal/{tenantId}/{parcelaId}/alert/critical
 
-tflite:
-  model-path: ${TFLITE_MODEL_PATH:/models/irrigation-v1.tflite}
+onnx:
+  model-path: ${ONNX_MODEL_PATH:/models/irrigation-v1.onnx}
   inference-threshold: ${INFERENCE_THRESHOLD:0.7}
 
 scheduling:

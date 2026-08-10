@@ -34,7 +34,7 @@ public class AiModel {
     private String descripcion;
 
     @Column(name = "file_path", nullable = false)
-    private String filePath; // /app/models/{tenantId}/{version}.tflite
+    private String filePath; // /app/models/{tenantId}/{version}.onnx
 
     @Column(name = "file_size")
     private Long fileSize; // bytes

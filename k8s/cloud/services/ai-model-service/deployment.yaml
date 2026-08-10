@@ -1,4 +1,4 @@
-# AI Model Service — versionado y distribución OTA de modelos TFLite
+# AI Model Service — versionado y distribución OTA de modelos ONNX
 apiVersion: apps/v1
 kind: Deployment
 metadata:

@@ -18,12 +18,12 @@ public interface SensorReadingRepository extends JpaRepository<SensorReading, St
 
     @Query("""
             SELECT r FROM SensorReading r
-            WHERE (:parcelaId IS NULL OR r.parcelaId = :parcelaId)
-            AND (:deviceId IS NULL OR r.deviceId = :deviceId)
-            AND (:tipoSensor IS NULL OR r.tipoSensor = :tipoSensor)
-            AND (:syncEstado IS NULL OR r.syncEstado = :syncEstado)
-            AND (:desde IS NULL OR r.occurredAt >= :desde)
-            AND (:hasta IS NULL OR r.occurredAt <= :hasta)
+            WHERE r.parcelaId = COALESCE(:parcelaId, r.parcelaId)
+            AND r.deviceId = COALESCE(:deviceId, r.deviceId)
+            AND r.tipoSensor = COALESCE(:tipoSensor, r.tipoSensor)
+            AND r.syncEstado = COALESCE(:syncEstado, r.syncEstado)
+            AND r.occurredAt >= COALESCE(:desde, r.occurredAt)
+            AND r.occurredAt <= COALESCE(:hasta, r.occurredAt)
             ORDER BY r.occurredAt DESC
             """)
     Page<SensorReading> findByFilters(
