@@ -11,6 +11,7 @@ import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.beans.factory.annotation.Value;
 
 @Slf4j
 @Service
@@ -22,6 +23,9 @@ public class IrrigationDecisionService {
     private final IrrigationDecisionRepository irrigationDecisionRepository;
     private final ActuatorCommandPublisher actuatorCommandPublisher;
     private final AlertPublisher alertPublisher;
+
+    @Value("${irrigation.actuator-device-id}")
+    private String irrigationActuatorDeviceId;
 
     @Transactional
     public void process(InternalReadingEvent event) {
@@ -58,7 +62,7 @@ public class IrrigationDecisionService {
                 // 3. Comando al actuador
                 actuatorCommandPublisher.publish(
                         event.getTenantId(), event.getFincaId(),
-                        event.getParcelaId(), event.getDeviceId(),
+                        event.getParcelaId(), irrigationActuatorDeviceId,
                         AccionTomada.RIEGO_ON.name(), result.getDuracionMinutos(),
                         event.getOccurredAt());
 
@@ -83,9 +87,10 @@ public class IrrigationDecisionService {
                         .build();
                 
                 alertPublisher.publish(alertEvent);
-
-                log.warn("CRÍTICO — device={} valor={} — riego activado {} min",
-                        event.getDeviceId(), event.getValor(), result.getDuracionMinutos());
+                
+                log.warn("CRÍTICO — sensor={} valor={} — riego activado en actuador={} durante {} min",
+                        event.getDeviceId(), event.getValor(), irrigationActuatorDeviceId,
+                        result.getDuracionMinutos());
             }
             case REGAR -> {
                 // 1. Persistir decisión de riego
@@ -97,9 +102,10 @@ public class IrrigationDecisionService {
                         event.getParcelaId(), event.getDeviceId(),
                         AccionTomada.RIEGO_ON.name(), result.getDuracionMinutos(),
                         event.getOccurredAt());
-
-                log.info("REGAR — device={} valor={} — riego activado {} min",
-                        event.getDeviceId(), event.getValor(), result.getDuracionMinutos());
+                
+                log.info("REGAR — sensor={} valor={} — riego activado en actuador={} durante {} min",
+                        event.getDeviceId(), event.getValor(), irrigationActuatorDeviceId,
+                        result.getDuracionMinutos());
             }
             case NO_REGAR ->
                     log.debug("NO_REGAR — device={} valor={}", event.getDeviceId(), event.getValor());

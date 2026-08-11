@@ -11,3 +11,4 @@ data:
   MQTT_BROKER_URL: "tcp://mosquitto.agricloud-edge-infra.svc.cluster.local:1883"
   ONNX_MODEL_PATH: "/models/irrigation-v1.onnx"
   INFERENCE_THRESHOLD: "0.7"
+  IRRIGATION_ACTUATOR_DEVICE_ID: "01KXE1PQHRTAR2X1XEKHGGWYEY"

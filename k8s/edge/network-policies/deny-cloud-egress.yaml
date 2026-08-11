@@ -1,0 +1,53 @@
+# deny-cloud-egress.yaml
+#
+# Simula la desconexión de la capa edge respecto al cloud.
+# Bloquea el tráfico saliente desde TODOS los pods del namespace
+# agricloud-edge hacia el cloud (namespaces agricloud e
+# agricloud-infra), donde vive EMQX, el broker MQTT cloud que usa
+# edge-sync para sincronizar.
+#
+# Permite explícitamente:
+#   - DNS (kube-system) — si no, ni siquiera resuelve nombres y rompe
+#     cosas que no tienen nada que ver con el escenario.
+#   - Tráfico dentro del propio namespace agricloud-edge (edge-ai,
+#     edge-ingestion, mosquitto local vía agricloud-edge-infra).
+#   - Tráfico hacia agricloud-edge-infra (timescaledb-edge, mosquitto).
+#
+# Todo lo NO listado queda bloqueado por defecto en cuanto declaras
+# policyTypes: Egress — por eso ni agricloud-infra (EMQX) ni agricloud
+# (api-gateway, etc.) aparecen: no hace falta una regla de "deny"
+# explícita, el modelo de NetworkPolicy es allow-list.
+#
+# Aplicar:   kubectl apply -f deny-cloud-egress.yaml
+# Revertir:  kubectl delete -f deny-cloud-egress.yaml
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: deny-cloud-egress
+  namespace: agricloud-edge
+spec:
+  podSelector: {}
+  policyTypes:
+    - Egress
+  egress:
+    # Permitir DNS
+    - to:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: kube-system
+      ports:
+        - protocol: UDP
+          port: 53
+        - protocol: TCP
+          port: 53
+    # Permitir tráfico dentro del propio namespace agricloud-edge
+    - to:
+        - podSelector: {}
+    # Permitir tráfico hacia la infraestructura edge local
+    # (timescaledb-edge, mosquitto)
+    - to:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: agricloud-edge-infra
+    # agricloud-infra (EMQX cloud) y agricloud (api-gateway, etc.)
+    # NO están en la lista => bloqueados por defecto

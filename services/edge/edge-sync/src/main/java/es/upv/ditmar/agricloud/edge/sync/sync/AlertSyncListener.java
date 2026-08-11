@@ -1,6 +1,8 @@
 package es.upv.ditmar.agricloud.edge.sync.sync;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
+import es.upv.ditmar.agricloud.edge.sync.exception.CloudPublishException;
+import es.upv.ditmar.agricloud.edge.sync.model.SyncLog;
 import es.upv.ditmar.agricloud.edge.sync.model.TipoSync;
 import es.upv.ditmar.agricloud.edge.sync.service.AlertSyncService;
 import es.upv.ditmar.agricloud.edge.sync.service.SyncLogService;
@@ -30,12 +32,16 @@ public class AlertSyncListener {
 
         log.debug("Alerta crítica recibida de Mosquitto tópico={}", topic);
 
+        Map<?, ?> alertMap = null;
+        String alertId = null;
+        SyncLog syncLog = null;
+        
         try {
-            Map<?, ?> alertMap = objectMapper.readValue(payload, Map.class);
+            alertMap = objectMapper.readValue(payload, Map.class);
             String tenantId = (String) alertMap.get("tenantId");
-            String alertId  = (String) alertMap.get("id");
+            alertId  = (String) alertMap.get("id");
 
-            var syncLog = syncLogService.iniciar(TipoSync.ALERT,
+            syncLog = syncLogService.iniciar(TipoSync.ALERT,
                     "Alerta tiempo real tópico=" + topic);
 
             publishToCloudService.publishAlert(tenantId, alertMap);
@@ -51,8 +57,17 @@ public class AlertSyncListener {
             log.info("Alerta reenviada a cloud y marcada sincronizada — tenantId={} alertId={}",
                     tenantId, alertId);
 
+        } catch (CloudPublishException e) {
+            log.error("Alerta NO sincronizada — sin conexión a cloud. tópico={} alertId={}",
+                    topic, alertMap != null ? alertMap.get("id") : null);
+            if (syncLog != null) {
+                syncLogService.fallar(syncLog, e.getMessage());
+            }
         } catch (Exception e) {
             log.error("Error procesando alerta crítica tópico={}: {}", topic, e.getMessage());
+            if (syncLog != null) {
+                syncLogService.fallar(syncLog, e.getMessage());
+            }
         }
     }
 }

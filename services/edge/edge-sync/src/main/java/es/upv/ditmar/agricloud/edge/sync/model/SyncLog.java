@@ -32,7 +32,7 @@ public class SyncLog {
     @Column(name = "registros_enviados")
     private Integer registrosEnviados;
 
-    @Column(name = "error_mensaje")
+    @Column(name = "error_mensaje", columnDefinition = "TEXT")
     private String errorMensaje;
 
     @Column(name = "reintentos")
@@ -44,7 +44,7 @@ public class SyncLog {
     @Column(name = "finished_at")
     private Instant finishedAt;
 
-    @Column(name = "detalle")
+    @Column(name = "detalle", columnDefinition = "TEXT")
     private String detalle;
 
     @PrePersist
