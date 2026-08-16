@@ -4,7 +4,7 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import es.upv.ditmar.agricloud.edge.sync.exception.CloudPublishException;
 import es.upv.ditmar.agricloud.edge.sync.model.SyncLog;
 import es.upv.ditmar.agricloud.edge.sync.model.TipoSync;
-import es.upv.ditmar.agricloud.edge.sync.service.AlertSyncService;
+import es.upv.ditmar.agricloud.edge.sync.service.EdgeAlertService;
 import es.upv.ditmar.agricloud.edge.sync.service.SyncLogService;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -21,7 +21,7 @@ import java.util.Map;
 public class AlertSyncListener {
 
     private final PublishToCloudService publishToCloudService;
-    private final AlertSyncService alertSyncService;
+    private final EdgeAlertService alertSyncService;
     private final SyncLogService syncLogService;
     private final ObjectMapper objectMapper;
 

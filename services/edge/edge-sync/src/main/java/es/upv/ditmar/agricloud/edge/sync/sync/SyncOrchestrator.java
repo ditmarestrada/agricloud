@@ -1,7 +1,9 @@
 package es.upv.ditmar.agricloud.edge.sync.sync;
 
 import es.upv.ditmar.agricloud.edge.sync.model.*;
-import es.upv.ditmar.agricloud.edge.sync.repository.*;
+import es.upv.ditmar.agricloud.edge.sync.service.DailySummaryService;
+import es.upv.ditmar.agricloud.edge.sync.service.EdgeAlertService;
+import es.upv.ditmar.agricloud.edge.sync.service.HourlyAggregateService;
 import es.upv.ditmar.agricloud.edge.sync.service.SyncLogService;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -15,15 +17,15 @@ import java.util.List;
 @RequiredArgsConstructor
 public class SyncOrchestrator {
 
-    private final EdgeAlertRepository edgeAlertRepository;
-    private final HourlyAggregateRepository hourlyAggregateRepository;
-    private final DailySummaryRepository dailySummaryRepository;
+    private final EdgeAlertService edgeAlertService;
+    private final HourlyAggregateService hourlyAggregateService;
+    private final DailySummaryService dailySummaryService;
     private final PublishToCloudService publishToCloudService;
     private final SyncLogService syncLogService;
 
     @Transactional
     public int syncAlertas() {
-        List<EdgeAlert> pendientes = edgeAlertRepository
+        List<EdgeAlert> pendientes = edgeAlertService
                 .findBySyncEstadoOrderByOccurredAtAsc(SyncEstado.PENDIENTE);
 
         if (pendientes.isEmpty()) return 0;
@@ -36,7 +38,7 @@ public class SyncOrchestrator {
                 publishToCloudService.publishAlert(alert.getTenantId(), alert);
             }
             List<String> ids = pendientes.stream().map(EdgeAlert::getId).toList();
-            edgeAlertRepository.markAsSynced(ids);
+            edgeAlertService.markAsSynced(ids);
             syncLogService.completar(syncLog, pendientes.size());
             log.info("Alertas sincronizadas: {}", pendientes.size());
             return pendientes.size();
@@ -49,7 +51,7 @@ public class SyncOrchestrator {
 
     @Transactional
     public int syncAgregadosHorarios() {
-        List<HourlyAggregate> pendientes = hourlyAggregateRepository
+        List<HourlyAggregate> pendientes = hourlyAggregateService
                 .findBySyncEstadoOrderByPeriodStartAsc(SyncEstado.PENDIENTE);
 
         if (pendientes.isEmpty()) return 0;
@@ -62,7 +64,7 @@ public class SyncOrchestrator {
                 publishToCloudService.publishHourly(aggregate.getTenantId(), aggregate);
             }
             List<String> ids = pendientes.stream().map(HourlyAggregate::getId).toList();
-            hourlyAggregateRepository.markAsSynced(ids);
+            hourlyAggregateService.markAsSynced(ids);
             syncLogService.completar(syncLog, pendientes.size());
             log.info("Agregados horarios sincronizados: {}", pendientes.size());
             return pendientes.size();
@@ -75,7 +77,7 @@ public class SyncOrchestrator {
 
     @Transactional
     public int syncResumenesDiarios() {
-        List<DailySummary> pendientes = dailySummaryRepository
+        List<DailySummary> pendientes = dailySummaryService
                 .findBySyncEstadoOrderByDayStartAsc(SyncEstado.PENDIENTE);
 
         if (pendientes.isEmpty()) return 0;
@@ -88,7 +90,7 @@ public class SyncOrchestrator {
                 publishToCloudService.publishDaily(summary.getTenantId(), summary);
             }
             List<String> ids = pendientes.stream().map(DailySummary::getId).toList();
-            dailySummaryRepository.markAsSynced(ids);
+            dailySummaryService.markAsSynced(ids);
             syncLogService.completar(syncLog, pendientes.size());
             log.info("Resúmenes diarios sincronizados: {}", pendientes.size());
             return pendientes.size();
@@ -98,7 +100,7 @@ public class SyncOrchestrator {
             return 0;
         }
     }
-
+    
     @Transactional
     public void syncPendientes() {
         log.info("Sincronizando todos los pendientes tras reconexión...");

@@ -86,7 +86,8 @@ public class MqttCloudConfig {
             MqttPahoClientFactory mqttCloudClientFactory) {
         MqttPahoMessageHandler handler =
                 new MqttPahoMessageHandler(clientId + "-pub", mqttCloudClientFactory);
-        handler.setAsync(true);
+        handler.setAsync(false);
+        handler.setCompletionTimeout(8000);
         handler.setDefaultQos(1);
         return handler;
     }
