@@ -85,3 +85,8 @@ export const TRANSICIONES_VALIDAS: Record<EstadoDispositivo, EstadoDispositivo[]
   INACTIVO: ['ACTIVO', 'REGISTRADO'],
   FALLO: ['REGISTRADO', 'INACTIVO'],
 };
+
+export const TIPO_LABELS: Record<TipoDispositivo, string> = {
+  SENSOR: 'Sensor',
+  ACTUADOR: 'Actuador',
+};
