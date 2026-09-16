@@ -69,7 +69,11 @@
         >
           <div class="flex items-start gap-3">
             <div class="w-10 h-10 rounded-lg bg-info/10 flex items-center justify-center shrink-0">
-              <svg lucideCpu class="w-5 h-5 text-info"></svg>
+              @if (dispositivo.tipo === 'SENSOR') {
+                <svg lucideCpu class="w-5 h-5 text-info"></svg>
+              } @else {
+                <svg lucideDroplet class="w-5 h-5 text-info"></svg>
+              }
             </div>
             <div class="min-w-0">
               <h3 class="font-medium text-foreground truncate">{{ dispositivo.nombre }}</h3>

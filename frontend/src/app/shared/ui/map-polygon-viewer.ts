@@ -71,6 +71,10 @@ export class MapPolygonViewer implements OnDestroy {
   private parcelaMarkersLayer?: L.LayerGroup;
   private readonly mapReady = signal(false);
 
+  /** Tamaño de burbuja proporcional a la cantidad de dispositivos, escalado por ÁREA (∝ √cantidad) */
+  private static readonly BADGE_MIN_SIZE = 24;
+  private static readonly BADGE_MAX_SIZE = 46;
+
   constructor() {
     afterNextRender(() => {
       this.createMap();
@@ -180,11 +184,20 @@ export class MapPolygonViewer implements OnDestroy {
     this.map?.remove();
   }
 
+  private badgeSizeFor(count: number, maxCount: number): number {
+    const { BADGE_MIN_SIZE: min, BADGE_MAX_SIZE: max } = MapPolygonViewer;
+    if (count <= 0 || maxCount <= 0) return min;
+    const ratio = Math.sqrt(count / maxCount);
+    return Math.round(min + ratio * (max - min));
+  }
+
   private renderParcelaMarkers(parcelas: ParcelaSummaryMarker[]): void {
     if (!this.map) return;
 
     this.parcelaMarkersLayer?.remove();
     this.parcelaMarkersLayer = L.layerGroup();
+
+    const maxCount = Math.max(1, ...parcelas.map((p) => p.deviceCount));
 
     for (const p of parcelas) {
       const polygonLayer = L.geoJSON(p.poligono, {
@@ -199,12 +212,18 @@ export class MapPolygonViewer implements OnDestroy {
       polygonLayer.addTo(this.parcelaMarkersLayer);
 
       const center = polygonLayer.getBounds().getCenter();
+      const isEmpty = p.deviceCount === 0;
+      const size = this.badgeSizeFor(p.deviceCount, maxCount);
+      const fontSize = Math.max(10, Math.round(size * 0.34));
+      const bg = isEmpty ? 'var(--color-muted)' : 'var(--color-primary)';
+      const fg = isEmpty ? 'var(--color-muted-foreground)' : 'var(--color-primary-foreground)';
+
       const badge = L.marker(center, {
         icon: L.divIcon({
           className: '',
-          html: `<div style="cursor:pointer;background:var(--color-primary);color:var(--color-primary-foreground);border:2px solid var(--color-card);border-radius:9999px;min-width:22px;height:22px;display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:600;padding:0 6px;box-shadow:0 1px 2px rgba(0,0,0,0.25);">${p.deviceCount}</div>`,
-          iconSize: [22, 22],
-          iconAnchor: [11, 11],
+          html: `<div style="cursor:pointer;background:${bg};color:${fg};border:2px solid var(--color-card);border-radius:9999px;width:${size}px;height:${size}px;display:flex;align-items:center;justify-content:center;font-size:${fontSize}px;font-weight:600;box-shadow:0 1px 2px rgba(0,0,0,0.25);transition:width .15s,height .15s;">${p.deviceCount}</div>`,
+          iconSize: [size, size],
+          iconAnchor: [size / 2, size / 2],
         }),
       });
       badge.on('click', () => this.parcelaClick.emit(p.id));

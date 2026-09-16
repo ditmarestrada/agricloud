@@ -26,12 +26,15 @@ export class MonitoringLive implements OnInit {
   );
 
   constructor() {
-    // Reacciona a alertas en tiempo real — el payload STOMP no trae deviceId,
-    // así que si la alerta pertenece a una parcela de esta finca, se refresca
-    // la lista de dispositivos para reflejar el nuevo estado en el mapa.
+    // Guarda qué alerta había ya al momento de montar el componente, para no
+    // reprocesarla si es un valor "viejo" que quedó guardado en el signal
+    // compartido (p. ej. al volver a entrar a esta pantalla).
+    let ultimaProcesadaId = this.webSocketService.lastAlert()?.id ?? null;
+
     effect(() => {
       const alerta = this.webSocketService.lastAlert();
-      if (!alerta) return;
+      if (!alerta || alerta.id === ultimaProcesadaId) return;
+      ultimaProcesadaId = alerta.id;
 
       const perteneceAEstaFinca = this.monitoringStore
         .parcelas()
@@ -43,7 +46,7 @@ export class MonitoringLive implements OnInit {
       }
     });
   }
-
+  
   ngOnInit(): void {
     const id = this.route.snapshot.paramMap.get('fincaId')!;
     this.fincaId.set(id);

@@ -1,12 +1,12 @@
 import { Component, OnInit, inject } from '@angular/core';
 import { RouterLink } from '@angular/router';
-import { LucideCpu } from '@lucide/angular';
+import { LucideCpu, LucideDroplet } from '@lucide/angular';
 import { DeviceStore } from './device.store';
 import { ESTADO_LABELS, SUBTIPO_LABELS } from '../../shared/models/dispositivo.model';
 
 @Component({
   selector: 'app-device-list',
-  imports: [RouterLink, LucideCpu],
+  imports: [RouterLink, LucideCpu, LucideDroplet],
   templateUrl: './device-list.html',
 })
 export class DeviceList implements OnInit {

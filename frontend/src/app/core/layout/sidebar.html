@@ -1,18 +1,27 @@
-<aside class="kt-sidebar fixed inset-y-0 start-0 z-20 flex flex-col bg-card border-e border-border">
+<aside
+  class="kt-sidebar fixed inset-y-0 start-0 z-30 flex flex-col bg-card border-e border-border transition-transform lg:translate-x-0"
+  [class.-translate-x-full]="!sidebarState.mobileOpen()"
+>
   <div
     class="kt-sidebar-header flex items-center justify-center px-4 border-b border-border"
   >
     <span class="sidebar-logo-full font-semibold text-lg text-primary">Cultivo.io</span>
-    <span class="sidebar-logo-small hidden font-bold text-lg text-primary">C.</span>
+    <span class="sidebar-logo-small font-bold text-lg text-primary">C.</span>
   </div>
 
   <div class="kt-sidebar-wrapper flex-1 overflow-y-auto py-4">
     <nav class="kt-menu flex flex-col gap-1 px-3">
       @for (item of menuItems; track item.route) {
         <a
+          #rla="routerLinkActive"
           [routerLink]="item.route"
-          routerLinkActive="bg-primary text-primary-foreground"
-          class="flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium text-foreground hover:bg-muted transition-colors"
+          routerLinkActive
+          (click)="sidebarState.closeMobile()"
+          [class.bg-primary]="rla.isActive"
+          [class.text-primary-foreground]="rla.isActive"
+          [class.text-foreground]="!rla.isActive"
+          [class.hover:bg-muted]="!rla.isActive"
+          class="flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium transition-colors"
         >
           @switch (item.route) {
             @case ('/farms') { <svg lucideMap class="w-5 h-5 shrink-0"></svg> }

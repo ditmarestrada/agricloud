@@ -30,7 +30,11 @@
             >
               <td class="px-4 py-3">
                 <div class="flex items-center gap-2">
-                  <svg lucideCpu class="w-4 h-4 text-muted-foreground"></svg>
+                  @if (d.tipo === 'SENSOR') {
+                    <svg lucideCpu class="w-4 h-4 text-muted-foreground"></svg>
+                  } @else {
+                    <svg lucideDroplet class="w-4 h-4 text-muted-foreground"></svg>
+                  }
                   <span class="font-medium text-foreground">{{ d.nombre }}</span>
                 </div>
               </td>

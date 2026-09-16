@@ -31,6 +31,11 @@
     padding-top: var(--header-height);
   }
 
+  /* El logo reducido solo aparece en estado colapsado (ver reglas de desktop) */
+  .app-shell .sidebar-logo-small {
+    display: none;
+  }
+
   /* Desktop */
   @media (min-width: theme(--breakpoint-lg)) {
     .app-shell .kt-sidebar {
@@ -42,8 +47,11 @@
       height: var(--header-height);
     }
 
+    /* El wrapper debe seguir el ancho real del aside, no un valor fijo.
+       Con 280px fijos el contenido se desbordaba al colapsar a 80px. */
     .app-shell .kt-sidebar .kt-sidebar-wrapper {
-      width: var(--sidebar-default-width);
+      width: 100%;
+      overflow-x: hidden;
     }
 
     .app-shell.kt-sidebar-fixed .kt-wrapper {
@@ -80,8 +88,19 @@
       display: none;
     }
 
-    .app-shell.kt-sidebar-collapse .kt-sidebar:hover .sidebar-logo-small {
-      display: none;
+    /* Sin etiquetas, el icono debe quedar centrado en los 80px */
+    .app-shell.kt-sidebar-collapse .kt-sidebar:not(:hover) .kt-menu {
+      padding-inline: 0.5rem;
+    }
+
+    .app-shell.kt-sidebar-collapse .kt-sidebar:not(:hover) .kt-menu > a {
+      justify-content: center;
+      padding-inline: 0;
+      gap: 0;
+    }
+
+    .app-shell.kt-sidebar-collapse .kt-sidebar:not(:hover) .sidebar-logo-small {
+      display: inline;
     }
   }
 

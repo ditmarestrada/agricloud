@@ -1,6 +1,6 @@
 import { Component, OnInit, computed, inject, signal } from '@angular/core';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
-import { LucidePencil, LucideTrash2, LucidePlus, LucideCpu } from '@lucide/angular';
+import { LucidePencil, LucideTrash2, LucidePlus, LucideCpu, LucideDroplet } from '@lucide/angular';
 import { MapPolygonViewer, DeviceMarkerData } from '../../shared/ui/map-polygon-viewer';
 import { ConfirmService } from '../../core/layout/confirm.service';
 import { ToastService } from '../../core/layout/toast.service';
@@ -11,7 +11,7 @@ import { ParcelStore } from './parcel.store';
 
 @Component({
   selector: 'app-parcel-detail',
-  imports: [RouterLink, LucidePencil, LucideTrash2, LucidePlus, LucideCpu, MapPolygonViewer],
+  imports: [RouterLink, LucidePencil, LucideTrash2, LucidePlus, LucideCpu, LucideDroplet, MapPolygonViewer],
   templateUrl: './parcel-detail.html',
 })
 export class ParcelDetail implements OnInit {

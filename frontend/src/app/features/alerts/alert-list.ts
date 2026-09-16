@@ -24,6 +24,7 @@ import {
   SEVERIDAD_LABELS,
 } from '../../shared/models/alerta.model';
 import { SubtipoDispositivo, SUBTIPO_LABELS } from '../../shared/models/dispositivo.model';
+import { ToastService } from '../../core/layout/toast.service';
 
 @Component({
   selector: 'app-alert-list',
@@ -45,6 +46,7 @@ export class AlertList implements OnInit {
   readonly webSocketService = inject(WebSocketService);
   private readonly farmService = inject(FarmService);
   private readonly parcelService = inject(ParcelService);
+  private readonly toastService = inject(ToastService);
 
   readonly severidadLabels = SEVERIDAD_LABELS;
   readonly estadoLabels = ESTADO_ALERTA_LABELS;
@@ -68,9 +70,14 @@ export class AlertList implements OnInit {
     // gestiona AppShell). Se pide el detalle completo por id en vez de
     // confiar en el AlertNotification parcial del topic, para no inventar
     // campos (confianza, accionTomada, etc.) que ese mensaje no trae.
+
+    let ultimaProcesadaId = this.webSocketService.lastAlert()?.id ?? null;
+
     effect(() => {
       const notification = this.webSocketService.lastAlert();
-      if (!notification) return;
+      if (!notification || notification.id === ultimaProcesadaId) return;
+      ultimaProcesadaId = notification.id;
+
       this.handleLiveAlert(notification.id);
     });
   }
@@ -85,6 +92,7 @@ export class AlertList implements OnInit {
       const full = await firstValueFrom(this.alertService.getById(id));
       this.alertStore.prependLive(full);
       this.justArrivedId.set(full.id);
+      this.toastService.error(`Nueva alerta: ${full.mensaje}`);   // ← agregar esta línea
       setTimeout(() => {
         if (this.justArrivedId() === full.id) this.justArrivedId.set(null);
       }, 4000);

@@ -2,10 +2,15 @@
   class="app-shell kt-sidebar-fixed kt-header-fixed min-h-screen bg-background"
   [class.kt-sidebar-collapse]="sidebarState.collapsed()"
 >
-  <app-sidebar
-    class="transition-transform lg:translate-x-0"
-    [class.-translate-x-full]="!sidebarState.mobileOpen()"
-  />
+  <app-sidebar />
+
+  @if (sidebarState.mobileOpen()) {
+    <div
+      class="fixed inset-0 z-20 bg-black/50 lg:hidden"
+      (click)="sidebarState.closeMobile()"
+      aria-hidden="true"
+    ></div>
+  }
 
   <app-header />
 
