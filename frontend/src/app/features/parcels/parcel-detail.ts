@@ -57,6 +57,7 @@ export class ParcelDetail implements OnInit {
         id: d.id,
         nombre: d.nombre,
         estado: d.estado,
+        tipo: d.tipo,
         coordenadas: d.coordenadas!,
       })),
   );

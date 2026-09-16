@@ -11,6 +11,7 @@ import {
 } from '@angular/core';
 import * as L from 'leaflet';
 import { GeoJsonPoint, GeoJsonPolygon } from '../models/geo.model';
+import { TipoDispositivo } from '../models/dispositivo.model';
 
 const DEFAULT_CENTER: L.LatLngExpression = [39.48, -0.75];
 const DEFAULT_ZOOM = 9;
@@ -19,8 +20,20 @@ export interface DeviceMarkerData {
   id: string;
   nombre: string;
   estado: string;
+  tipo: TipoDispositivo;
   coordenadas: GeoJsonPoint;
 }
+
+/**
+ * Paths SVG de Lucide (mismo set que `@lucide/angular`) en crudo, porque los
+ * marcadores de Leaflet se pintan vía L.divIcon con un string de HTML: no se
+ * puede montar ahí un componente/directiva Angular como <svg lucideCpu>.
+ * Fuente: https://lucide.dev/icons/cpu · https://lucide.dev/icons/droplet
+ */
+const DEVICE_ICON_PATH: Record<TipoDispositivo, string> = {
+  SENSOR: `<path d="M12 20v2"/><path d="M12 2v2"/><path d="M17 20v2"/><path d="M17 2v2"/><path d="M2 12h2"/><path d="M2 17h2"/><path d="M2 7h2"/><path d="M20 12h2"/><path d="M20 17h2"/><path d="M20 7h2"/><path d="M7 20v2"/><path d="M7 2v2"/><rect x="4" y="4" width="16" height="16" rx="2"/><rect x="8" y="8" width="8" height="8" rx="1"/>`,
+  ACTUADOR: `<path d="M12 22a7 7 0 0 0 7-7c0-2-1-3.9-3-5.5s-3.5-4-4-6.5c-.5 2.5-2 4.9-4 6.5C6 11.1 5 13 5 15a7 7 0 0 0 7 7z"/>`,
+};
 
 /** Parcela con su recuento total de dispositivos, para pintarla como polígono clicable con badge */
 export interface ParcelaSummaryMarker {
@@ -143,14 +156,18 @@ export class MapPolygonViewer implements OnDestroy {
     for (const device of markers) {
       const [lng, lat] = device.coordenadas.coordinates;
       const color = ESTADO_COLOR[device.estado] ?? 'var(--color-muted-foreground)';
+      const iconPath = DEVICE_ICON_PATH[device.tipo];
 
-      const marker = L.circleMarker([lat, lng], {
-        radius: 8,
-        color: 'var(--color-card)',
-        weight: 2,
-        fillColor: color,
-        fillOpacity: 1,
-      }).bindTooltip(device.nombre, { direction: 'top', offset: [0, -8] });
+      const marker = L.marker([lat, lng], {
+        icon: L.divIcon({
+          className: '',
+          html: `<div style="display:flex;align-items:center;justify-content:center;width:26px;height:26px;border-radius:9999px;background:${color};border:2px solid var(--color-card);box-shadow:0 1px 2px rgba(0,0,0,0.25);">
+            <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="var(--color-card)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${iconPath}</svg>
+          </div>`,
+          iconSize: [26, 26],
+          iconAnchor: [13, 13],
+        }),
+      }).bindTooltip(device.nombre, { direction: 'top', offset: [0, -13] });
 
       marker.on('click', () => this.markerClick.emit(device.id));
       marker.addTo(this.markerLayer);
