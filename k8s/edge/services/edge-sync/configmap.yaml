@@ -14,3 +14,4 @@ data:
   OTA_MODELS_PATH: "/models"
   CONNECTIVITY_CHECK_MS: "30000"
   SYNC_RETRY_ATTEMPTS: "3"
+  DAILY_CRON: "0 15 0 * * *"    # cada día a las 00:15 (8:15 pm utc)
